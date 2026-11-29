@@ -155,7 +155,7 @@ $('expCsvBtn').onclick=async()=>{const xl=await allExpenses();xl.sort((a,b)=>a.d
 function fmtD(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function rangeFilter(range,list){
  const t=todayStr(),y=t.slice(0,4),ym=t.slice(0,7);
- if(range==='day')return list.filter(e=>e.date===t);
+ if(range==='day'){const d=($('rDay')&&$('rDay').value)||t;return list.filter(e=>e.date===d);}
  if(range==='week'){const d=new Date(t+'T12:00:00');const dow=(d.getDay()+6)%7;const sun=new Date(d);sun.setDate(d.getDate()-dow);const sat=new Date(sun);sat.setDate(sun.getDate()+6);
   return list.filter(e=>e.date>=fmtD(sun)&&e.date<=fmtD(sat));}
  if(range==='month')return list.filter(e=>e.date.startsWith(ym));
@@ -181,7 +181,10 @@ async function renderReports(){
  $('repExpTot').innerHTML=totCard(money(gas),'gas / energy')+totCard(money(tax),'tax expenses')+totCard(money(spent),'all expenses')+totCard(money(s.earn-spent),'net');
  $('repNote').textContent='Net = earned minus every expense logged in the range'+(pf?' (expenses are not split by platform \u2014 they count against the whole range)':'')+'.';
 }
-$('rRange').onchange=renderReports;$('rPf').onchange=renderReports;
+function syncDayCard(){const on=$('rRange').value==='day';const c=$('rDayCard');if(c)c.style.display=on?'block':'none';if(on&&$('rDay')&&!$('rDay').value)$('rDay').value=todayStr();}
+$('rRange').onchange=()=>{syncDayCard();renderReports();};
+$('rDay').onchange=renderReports;$('rPf').onchange=renderReports;
+syncDayCard();
 
 /* ---------- PAYROLL: end of day, end of week, end of month ---------- */
 let payMode='day';
