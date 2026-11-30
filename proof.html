@@ -57,6 +57,7 @@
   .histLine:last-child{border-bottom:none}
   .foot{margin-top:26px;text-align:center;font-size:9.5px;font-weight:800;letter-spacing:2px;color:#8FA6B8}
   #recapOverlay{position:fixed;inset:0;background:rgba(16,31,59,.55);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+  #recapOverlay[hidden]{display:none}
   #recapSheet{background:#F5F2E9;width:100%;max-width:560px;max-height:92vh;overflow-y:auto;border-radius:20px 20px 0 0;padding:20px 18px calc(24px + env(safe-area-inset-bottom))}
   .sheetHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
   .closeBtn{background:none;border:none;font-size:26px;line-height:1;color:#678299;cursor:pointer;padding:2px 6px}
@@ -154,7 +155,7 @@ function render(){
   $("winCount").textContent=String(arr.length);
   $("dayLabel").textContent="TODAY \u2014 "+fmtDayShort(k);
   var s=streak();
-  $("streakLabel").textContent=s>0?(s+(s===1?" DAY STREAK":" DAY STREAK")):"";
+  $("streakLabel").textContent=s>0?(s+" DAY STREAK"):"";
   var note=$("middayNote"),h=new Date().getHours();
   if(arr.length===0&&h>=12){note.hidden=false;note.textContent="Day's not done. The recap reads a lot different at 8pm than it feels at noon. Log what you've actually done.";}else{note.hidden=true;}
   var ul=$("winList");ul.innerHTML="";
