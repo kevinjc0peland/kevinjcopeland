@@ -27,10 +27,12 @@
   #winCount{font-family:'Anton',sans-serif;font-size:54px;line-height:1;color:#101F3B}
   .countLabel{font-size:11px;font-weight:800;letter-spacing:2px;color:#678299}
   .mNote{margin:6px 0 2px;font-size:12.5px;line-height:1.5;color:#355B78;background:#E5EFF4;border-radius:10px;padding:9px 11px}
-  .addRow{display:flex;gap:8px;margin-top:14px}
+  .addRow{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
   #winInput{flex:1;min-width:0;font-family:'Montserrat',Arial,sans-serif;font-size:16px;font-weight:500;color:#101F3B;background:#fff;border:1.5px solid #C9DCE7;border-radius:12px;padding:12px 13px;outline:none}
   #winInput:focus{border-color:#56A6DC}
   #winInput::placeholder{color:#8FA6B8;font-weight:500}
+  #winTime{width:118px;font-family:'Montserrat',Arial,sans-serif;font-size:15px;font-weight:700;color:#101F3B;background:#fff;border:1.5px solid #C9DCE7;border-radius:12px;padding:11px 8px;text-align:center;outline:none;flex:none}
+  #winTime:focus{border-color:#56A6DC}
   #addBtn{background:#101F3B;color:#F5F2E9;border:none;border-radius:12px;padding:12px 16px;font-family:'Montserrat',Arial,sans-serif;font-size:12px;font-weight:800;letter-spacing:1px;cursor:pointer;white-space:nowrap}
   #addBtn:active{background:#2875A5}
   .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:11px}
@@ -97,6 +99,7 @@
     <div class="mNote" id="middayNote" hidden></div>
     <div class="addRow">
       <input id="winInput" placeholder="What did you get done?" autocomplete="off" inputmode="text">
+      <input id="winTime" type="time" aria-label="Time of the win">
       <button id="addBtn" type="button">LOG IT</button>
     </div>
     <div class="chips" id="chips"></div>
@@ -158,6 +161,7 @@ var BANK=[
 var $=function(id){return document.getElementById(id);};
 var store={days:{}};
 var selCat=null;
+var timeTouched=false;
 
 function load(){try{var raw=localStorage.getItem("pop_days_v1");if(raw){var p=JSON.parse(raw);if(p&&p.days){store=p;if(!store.days)store.days={};}}}catch(e){store={days:{}};}}
 function save(){try{localStorage.setItem("pop_days_v1",JSON.stringify(store));}catch(e){}}
@@ -190,13 +194,16 @@ function render(){
   if(arr.length===0){emp.hidden=false;emp.textContent="Nothing logged yet. The day that feels like nothing usually ends up with five wins on this list. Log the first one.";}else{emp.hidden=true;}
 }
 
+function resetTime(){var d=new Date(),h=d.getHours(),m=d.getMinutes();$("winTime").value=(h<10?"0"+h:h)+":"+(m<10?"0"+m:m);}
 function addWin(){
   var inp=$("winInput"),v=(inp.value||"").trim();
   if(!v){inp.focus();return;}
+  var t=Date.now(),wv=$("winTime").value;
+  if(timeTouched&&wv){var hm=wv.split(":"),d=new Date();d.setHours(+hm[0],+hm[1],0,0);t=d.getTime();}
   var k=dayKey();
   if(!store.days[k])store.days[k]=[];
-  store.days[k].push({t:Date.now(),c:selCat,s:v});
-  save();inp.value="";render();
+  store.days[k].push({t:t,c:selCat,s:v});
+  save();inp.value="";timeTouched=false;resetTime();render();
 }
 
 function breakdown(arr){
@@ -330,6 +337,9 @@ document.addEventListener("DOMContentLoaded",function(){
   load();renderChips();render();
   $("addBtn").addEventListener("click",addWin);
   $("winInput").addEventListener("keydown",function(ev){if(ev.key==="Enter"){ev.preventDefault();addWin();}});
+  resetTime();
+  $("winTime").addEventListener("change",function(){timeTouched=true;});
+  $("winTime").addEventListener("input",function(){timeTouched=true;});
   $("winList").addEventListener("click",function(ev){
     var t=ev.target;
     if(t&&t.classList&&t.classList.contains("wDel")){
