@@ -186,6 +186,11 @@ tr:last-child td{border-bottom:none;}
         <input type="text" id="f-zip" inputmode="numeric" maxlength="10" placeholder="don't know? tap Find">
         <button class="btn ghost small" id="zipBtn" type="button">Find</button>
       </div>
+      <label>Shopping center</label>
+      <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+        <button class="btn ghost small" id="shopBtn" type="button">Find the shopping center</button>
+        <span id="shopOut" style="font-size:11.5px; color:#5A6B80;"></span>
+      </div>
       <div id="stopWrap">
         <button class="btn ghost small" id="addStopBtn" type="button">+ add a stop (same run)</button>
         <div id="stopBox"></div>
@@ -340,6 +345,43 @@ tr:last-child td{border-bottom:none;}
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script><script src="stats.js"></script><script src="assets/tesla-superchargers.js"></script><script src="stats2.js"></script>
+<script>
+(function(){
+"use strict";
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+async function jget(u){var r=await fetch(u,{headers:{"Accept":"application/json"}});return r.json();}
+async function lookupShop(){
+  var out=$("shopOut");
+  var a=[$("f-addr").value.trim(),$("f-city").value.trim(),$("f-state").value,$("f-zip").value.trim()].filter(Boolean).join(", ");
+  if(!a){out.textContent="Type the street address first.";return;}
+  out.textContent="looking it up...";
+  try{
+    var g=await jget("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=us&q="+encodeURIComponent(a));
+    if(!g||!g.length){out.textContent="Address not found. Add city or ZIP and try again.";return;}
+    var lat=g[0].lat,lon=g[0].lon,filters=["landuse:retail","shop:mall","building:retail"],name="";
+    for(var i=0;i<filters.length&&!name;i++){
+      try{
+        var p=await jget("https://photon.komoot.io/reverse?lat="+lat+"&lon="+lon+"&osm_tag="+filters[i]);
+        var f=(p&&p.features)||[];
+        for(var j=0;j<f.length;j++){var nm=f[j].properties&&f[j].properties.name;if(nm){name=nm;break;}}
+      }catch(e){}
+    }
+    if(name){
+      out.innerHTML='SHOPPING CENTER: <b>'+esc(name)+'</b> <button class="btn ghost small" id="shopUse" type="button">USE IT</button>';
+      $("shopUse").addEventListener("click",function(){
+        if(!$("f-biz").value.trim()){$("f-biz").value=name;}
+        else{$("f-notes").value=(($("f-notes").value.trim()+" | shopping center: "+name));}
+        out.textContent="in the form: "+name;
+      });
+    }else{
+      out.textContent="No shopping center on file for that address. Type the name in notes.";
+    }
+  }catch(e){out.textContent="Lookup failed. Try again in a second.";}
+}
+$("shopBtn").addEventListener("click",lookupShop);
+})();
+</script>
 
 </body>
 </html>
