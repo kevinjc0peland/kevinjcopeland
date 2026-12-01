@@ -55,7 +55,7 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
 });
 
 /* ---------- screenshots ---------- */
-function shrink(file){return new Promise(res=>{const img=new Image();img.onload()=>{
+function shrink(file){return new Promise(res=>{const img=new Image();img.onload=()=>{
  const M=1280,s=Math.min(1,M/Math.max(img.width,img.height)),c=document.createElement('canvas');
  c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
  res(c.toDataURL('image/jpeg',.82));};img.src=URL.createObjectURL(file);});}
@@ -98,7 +98,7 @@ function stopRowHtml(i){
   return '<div class="stopblk" id="sb'+i+'"><div class="stopHead"><span>extra stop</span><button class="btn ghost small" type="button" onclick="rmStop('+i+')">remove</button></div>'+
   '<label>Business name</label><input type="text" id="s'+i+'-biz" placeholder="e.g. Bojangles">'+
   '<label>Street address</label><input type="text" id="s'+i+'-addr" placeholder="street number and name">'+
-  '<div class="row3"><div><label>Suite #</label><input type="text" id="s'+i+'-suite" placeholder="optional"></div><div><label>City</label><input type="text" id="s'+i+'-city" placeholder="Cary"></div><div><label>State</label><select id="s'+i+'-state">'+STATES+'</select></div></div>'+ 
+  '<div class="row3"><div><label>Suite #</label><input type="text" id="s'+i+'-suite" placeholder="optional"></div><div><label>City</label><input type="text" id="s'+i+'-city" placeholder="Cary"></div><div><label>State</label><select id="s'+i+'-state">'+STATES+'</select></div></div>'+
   '<label>ZIP code</label><div style="display:flex; gap:6px;"><input type="text" id="s'+i+'-zip" inputmode="numeric" maxlength="10" placeholder="don\'t know? tap Find"><button class="btn ghost small" type="button" onclick="sFind('+i+')">Find</button></div>'+
   '<div class="row2"><div><label>Earned $ (optional)</label><input type="number" id="s'+i+'-earn" step="0.01" min="0" placeholder="0.00"></div><div><label>Miles (optional)</label><input type="number" id="s'+i+'-miles" step="0.1" min="0" placeholder="0.0"></div></div>'+
   '<div class="note" id="s'+i+'-status"></div></div>';
@@ -172,7 +172,7 @@ $('saveBtn').onclick=async()=>{
 };
 
 /* ---------- views ---------- */
-function totCard(n,l){return '<div class="t"><div class="n">'+n+'</div><div class="l">'+l+'</div></div>';}
+function totCard(n,l){return '<div class="t"><div class="n">'+n+'</div><div class="l">'+l+'</div></div>'}
 function sum(list){const t={jobs:list.length,earn:0,miles:0,hrs:0};const by={};
  list.forEach(e=>{const xs=e.stops||[];t.jobs+=xs.length;t.earn+=(e.earn||0)+xs.reduce((a,s)=>a+(s.earn||0),0);t.miles+=(e.miles||0)+xs.reduce((a,s)=>a+(s.miles||0),0);t.hrs+=hrs(e)||0;by[e.platform]=(by[e.platform]||0)+(e.earn||0);});
  t.by=by;return t;}
