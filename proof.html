@@ -89,7 +89,7 @@
   <div class="hwrap">
     <div class="eyebrow">KEVIN COPELAND LLC PRESENTS</div>
     <h1>PROOF OF PRODUCTION</h1>
-    <div class="tag">TRACK. REFLECT. IMPROVE.</div>
+    <div class="tag">PURSUE. PAUSE. PROGRESS.</div>
   </div>
 </header>
 <div class="wrap">
@@ -213,7 +213,7 @@ function breakdown(arr){
 
 function pickAffirm(seedStr){
   var idx=0;for(var i=0;i<seedStr.length;i++){idx=(idx*31+seedStr.charCodeAt(i))>>>0;}
-  var a=idx%BANK.length;var b=(a+1+((idx>>3)%(BANK.length-1)))%BANK.length;
+  var a=idx%BANK.length;var b=(a+1+((idx>>>3)%(BANK.length-1)))%BANK.length;
   return [BANK[a],BANK[b]];
 }
 
