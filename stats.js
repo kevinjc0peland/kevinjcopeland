@@ -43,6 +43,7 @@ const $=id=>document.getElementById(id);
 const money=n=>'$'+(n||0).toFixed(2);
 const hrs=e=>{if(!e.start||!e.end)return null;let[h1,m1]=e.start.split(':').map(Number),[h2,m2]=e.end.split(':').map(Number);let d=(h2*60+m2)-(h1*60+m1);if(d<=0)d+=1440;return d/60;};
 const num=v=>{const n=parseFloat(v);return isNaN(n)?null:n;};
+const g24=()=>{try{return localStorage.getItem('gig24h')==='1'}catch(e){return false}};
 function todayStr(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function fmtDay(s){const[y,m,d]=s.split('-');return new Date(y,m-1,d).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});}
 
@@ -54,7 +55,7 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
 });
 
 /* ---------- screenshots ---------- */
-function shrink(file){return new Promise(res=>{const img=new Image();img.onload=()=>{
+function shrink(file){return new Promise(res=>{const img=new Image();img.onload()=>{
  const M=1280,s=Math.min(1,M/Math.max(img.width,img.height)),c=document.createElement('canvas');
  c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
  res(c.toDataURL('image/jpeg',.82));};img.src=URL.createObjectURL(file);});}
@@ -97,7 +98,7 @@ function stopRowHtml(i){
   return '<div class="stopblk" id="sb'+i+'"><div class="stopHead"><span>extra stop</span><button class="btn ghost small" type="button" onclick="rmStop('+i+')">remove</button></div>'+
   '<label>Business name</label><input type="text" id="s'+i+'-biz" placeholder="e.g. Bojangles">'+
   '<label>Street address</label><input type="text" id="s'+i+'-addr" placeholder="street number and name">'+
-  '<div class="row3"><div><label>Suite #</label><input type="text" id="s'+i+'-suite" placeholder="optional"></div><div><label>City</label><input type="text" id="s'+i+'-city" placeholder="Cary"></div><div><label>State</label><select id="s'+i+'-state">'+STATES+'</select></div></div>'+
+  '<div class="row3"><div><label>Suite #</label><input type="text" id="s'+i+'-suite" placeholder="optional"></div><div><label>City</label><input type="text" id="s'+i+'-city" placeholder="Cary"></div><div><label>State</label><select id="s'+i+'-state">'+STATES+'</select></div></div>'+ 
   '<label>ZIP code</label><div style="display:flex; gap:6px;"><input type="text" id="s'+i+'-zip" inputmode="numeric" maxlength="10" placeholder="don\'t know? tap Find"><button class="btn ghost small" type="button" onclick="sFind('+i+')">Find</button></div>'+
   '<div class="row2"><div><label>Earned $ (optional)</label><input type="number" id="s'+i+'-earn" step="0.01" min="0" placeholder="0.00"></div><div><label>Miles (optional)</label><input type="number" id="s'+i+'-miles" step="0.1" min="0" placeholder="0.0"></div></div>'+
   '<div class="note" id="s'+i+'-status"></div></div>';
@@ -183,7 +184,8 @@ function entryCard(e,showDate){
   const h=hrs(e);
   const sl=(e.stops||[]).map((s,ix)=>'<div class="meta stopline">stop '+(ix+2)+': '+[s.biz,[s.addr,s.suite].filter(Boolean).join(' '),[s.city,s.state].filter(Boolean).join(', '),s.zip].filter(Boolean).join(', ')+(s.earn!=null?' · '+money(s.earn):'')+(s.miles!=null?' · '+s.miles+' mi':'')+'</div>').join('');
   return '<div class="entry"><div class="top"><span class="pf">'+e.platform+(showDate?' · '+fmtDay(e.date):'')+(e.stops&&e.stops.length?' · '+(1+e.stops.length)+' trips':'')+'</span><span class="amt">'+money(e.earn)+'</span></div>'+
-  '<div class="meta">'+[e.miles!=null?e.miles+' mi':null,h?h.toFixed(1)+' hrs':null,whereLine(e),e.notes].filter(Boolean).join(' · ')+'</div>'+sl+
+  '<div class="meta">'+[e.miles!=null?e.miles+' mi':null,h?h.toFixed(1)+' hrs':null,whereLine(e),e.notes].filter(Boolean).join(' · ')+'</div>'+
+  (g24()&&(e.start||e.end)?'<div class="meta">'+[e.start?'start '+e.start:'',e.end?'end '+e.end:''].filter(Boolean).join(' · ')+'</div>':'')+sl+
   (e.shots&&e.shots.length?'<div class="shots">'+e.shots.map(s=>'<img src="'+s+'" onclick="zoom(this.src)">').join('')+'</div>':'')+
   '<div class="acts"><button class="btn ghost small" onclick="editEntry('+e.id+')">Edit</button><button class="btn ghost small" onclick="killEntry('+e.id+')">Delete</button></div></div>';
 }
@@ -207,7 +209,7 @@ function render(){
     $('todayBy').textContent=byLine(dt.by);
     const dlist=list.filter(e=>e.date===t);
     $('todayList').innerHTML=dlist.length?dlist.map(e=>entryCard(e)).join(''):'<div class="empty">Nothing logged today yet. First job of the day goes in the Log a job tab.</div>';
-    let rep='EOD REPORT — '+fmtDay(t)+'\nTrips: '+dt.jobs+'  Earned: '+money(dt.earn)+'  Miles: '+dt.miles.toFixed(1)+'  Hours: '+dt.hrs.toFixed(1)+'\n'+dlist.map(e=>'· '+e.platform+' — '+(e.earn!=null?money(e.earn):'—')+(e.miles!=null?', '+e.miles+' mi':'')+(hrs(e)?', '+hrs(e).toFixed(1)+' h':'')+(whereLine(e)?' ('+whereLine(e)+')':'')+(e.stops&&e.stops.length?' +'+e.stops.length+' extra stop'+(e.stops.length>1?'s':''):'')).join('\n');
+    let rep='EOD REPORT — '+fmtDay(t)+'\nTrips: '+dt.jobs+'  Earned: '+money(dt.earn)+'  Miles: '+dt.miles.toFixed(1)+'  Hours: '+dt.hrs.toFixed(1)+'\n'+dlist.map(e=>'· '+e.platform+' — '+(e.earn!=null?money(e.earn):'—')+(e.miles!=null?', '+e.miles+' mi':'')+(hrs(e)?', '+hrs(e).toFixed(1)+' h':'')+(g24()&&e.start?', '+e.start+(e.end?'-'+e.end:''):'')+(whereLine(e)?' ('+whereLine(e)+')':'')+(e.stops&&e.stops.length?' +'+e.stops.length+' extra stop'+(e.stops.length>1?'s':''):'')).join('\n');
     $('copyEod').onclick=()=>{navigator.clipboard.writeText(rep);$('copyEod').textContent='Copied';setTimeout(()=>$('copyEod').textContent='Copy report',1500);};
     /* month */
     if(!$('mPick').value)$('mPick').value=t.slice(0,7);
@@ -248,3 +250,68 @@ $('jsonBtn').onclick=async()=>{const list=await allEntries();dl('gig-ledger-back
 /* ---------- boot ---------- */
 function boot(){$('f-date').value=todayStr();openDB().then(d=>{db=d;render();});}
 if(unlocked()){gateMode();enter();}else{gateMode();}
+
+/* 24h time option + full state names (added Dec 1) */
+(function(){
+  var g24b=function(){try{return localStorage.getItem('gig24h')==='1'}catch(e){return false}};
+  var ST=null,FULL={};
+  try{
+    var sel=document.getElementById('f-state');
+    if(sel){
+      var cur=sel.value;
+      ST=[["AL","ALABAMA"],["AK","ALASKA"],["AZ","ARIZONA"],["AR","ARKANSAS"],["CA","CALIFORNIA"],["CO","COLORADO"],["CT","CONNECTICUT"],["DE","DELAWARE"],["DC","DISTRICT OF COLUMBIA"],["FL","FLORIDA"],["GA","GEORGIA"],["HI","HAWAII"],["ID","IDAHO"],["IL","ILLINOIS"],["IN","INDIANA"],["IA","IOWA"],["KS","KANSAS"],["KY","KENTUCKY"],["LA","LOUISIANA"],["ME","MAINE"],["MD","MARYLAND"],["MA","MASSACHUSETTS"],["MI","MICHIGAN"],["MN","MINNESOTA"],["MS","MISSISSIPPI"],["MO","MISSOURI"],["MT","MONTANA"],["NE","NEBRASKA"],["NV","NEVADA"],["NH","NEW HAMPSHIRE"],["NJ","NEW JERSEY"],["NM","NEW MEXICO"],["NY","NEW YORK"],["NC","NORTH CAROLINA"],["ND","NORTH DAKOTA"],["OH","OHIO"],["OK","OKLAHOMA"],["OR","OREGON"],["PA","PENNSYLVANIA"],["RI","RHODE ISLAND"],["SC","SOUTH CAROLINA"],["SD","SOUTH DAKOTA"],["TN","TENNESSEE"],["TX","TEXAS"],["UT","UTAH"],["VT","VERMONT"],["VA","VIRGINIA"],["WA","WASHINGTON"],["WV","WEST VIRGINIA"],["WI","WISCONSIN"],["WY","WYOMING"]];
+      var h='<option value="">--</option>';
+      for(var k=0;k<ST.length;k++){FULL[ST[k][0]]=ST[k][1];h+='<option value="'+ST[k][0]+'">'+ST[k][0]+' - '+ST[k][1]+'</option>';}
+      sel.innerHTML=h;
+      if(cur){try{sel.value=cur}catch(e){}}
+    }
+  }catch(e){}
+  try{
+    if(ST&&typeof stopRowHtml==='function'&&!stopRowHtml.__full){
+      var _srh=stopRowHtml;
+      var wrapped=function(i){var h2=_srh(i);return h2.replace(/<option>([A-Z]{2})<\/option>/g,function(m,ab){return FULL[ab]?'<option value="'+ab+'">'+ab+' - '+FULL[ab]+'</option>':m;});};
+      wrapped.__full=true;
+      stopRowHtml=wrapped;
+    }
+  }catch(e){}
+  function sync(){
+    var line=document.getElementById('o24line');
+    if(!line)return;
+    var a=(document.getElementById('f-start')||{}).value||'';
+    var b=(document.getElementById('f-end')||{}).value||'';
+    var t='start '+(a||'--')+' / end '+(b||'--');
+    if(line.textContent!==t)line.textContent=t;
+  }
+  function paint(){
+    var v=g24b();
+    var btn=document.getElementById('t24'),line=document.getElementById('o24line');
+    if(btn){
+      btn.textContent=v?'24h: ON':'24h: off';
+      btn.style.background=v?'var(--carolina)':'';
+      btn.style.color=v?'#0b1526':'';
+    }
+    if(line)line.style.display=v?'block':'none';
+    sync();
+    if(typeof render==='function'){try{render()}catch(e){}}
+  }
+  try{
+    var lbls=document.querySelectorAll('label'),lbl=null;
+    for(var i2=0;i2<lbls.length;i2++){if(/Time on job/.test(lbls[i2].textContent)){lbl=lbls[i2];break;}}
+    if(lbl&&!document.getElementById('t24')){
+      lbl.style.display='flex';lbl.style.alignItems='center';lbl.style.justifyContent='space-between';
+      var btn=document.createElement('button');
+      btn.id='t24';btn.type='button';btn.className='btn ghost small';
+      btn.style.padding='3px 10px';btn.style.fontSize='11px';
+      lbl.appendChild(btn);
+      var row=lbl.nextElementSibling;
+      var line=document.createElement('div');
+      line.id='o24line';line.style.display='none';line.style.fontSize='11px';
+      line.style.color='var(--carolina)';line.style.marginTop='4px';line.style.fontWeight='700';
+      if(row&&row.parentNode)row.parentNode.insertBefore(line,row.nextSibling);
+      btn.addEventListener('click',function(){try{localStorage.setItem('gig24h',g24b()?'':'1')}catch(e){}paint();});
+      ['f-start','f-end'].forEach(function(id){var el=document.getElementById(id);if(el){el.addEventListener('input',sync);el.addEventListener('change',sync);}});
+    }
+  }catch(e){}
+  paint();
+  setInterval(sync,1000);
+})();
