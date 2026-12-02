@@ -58,6 +58,8 @@
   .histLine{font-size:12.5px;line-height:1.5;color:#355B78;padding:7px 0;border-bottom:1px solid #E5EFF4}
   .histLine:last-child{border-bottom:none}
   .foot{margin-top:26px;text-align:center;font-size:9.5px;font-weight:800;letter-spacing:2px;color:#8FA6B8}
+  .brandLink{color:inherit;text-decoration:none}
+  .foot .brandLink,.recFoot .brandLink{text-decoration:underline;text-underline-offset:2px}
   #recapOverlay{position:fixed;inset:0;background:rgba(16,31,59,.55);z-index:50;display:flex;align-items:flex-end;justify-content:center}
   #recapOverlay[hidden]{display:none}
   #recapSheet{background:#F5F2E9;width:100%;max-width:560px;max-height:92vh;overflow-y:auto;border-radius:20px 20px 0 0;padding:20px 18px calc(24px + env(safe-area-inset-bottom))}
@@ -88,7 +90,7 @@
 <header>
   <div class="hwrap">
     <div class="eyebrow">KEVIN COPELAND LLC PRESENTS</div>
-    <h1>PROOF OF PRODUCTION</h1>
+    <h1><a class="brandLink" href="https://www.youtube.com/@kevinjcopeland" target="_blank" rel="noopener noreferrer">PROOF OF PRODUCTION</a></h1>
     <div class="tag">PURSUE. PAUSE. PROGRESS.</div>
   </div>
 </header>
@@ -114,7 +116,7 @@
     <h2>PAST DAYS</h2>
     <div id="histList"></div>
   </section>
-  <div class="foot">HONEST SCOREBOARD SERIES &middot; KEVIN COPELAND LLC</div>
+  <div class="foot"><a class="brandLink" href="https://www.youtube.com/@kevinjcopeland" target="_blank" rel="noopener noreferrer">HONEST SCOREBOARD SERIES</a> &middot; KEVIN COPELAND LLC</div>
 </div>
 <div id="recapOverlay" hidden>
   <div id="recapSheet" role="dialog" aria-label="End of day recap">
@@ -139,6 +141,7 @@
 <script>
 (function(){
 "use strict";
+var SERIES_LINK="https://www.youtube.com/@kevinjcopeland";
 var CATS=[["kids","KIDS"],["family","FAMILY"],["money","MONEY"],["health","HEALTH"],["house","HOUSE"],["work","WORK"],["faith","FAITH"],["other","OTHER"]];
 var WEEK=["SUNDAY","MONDAY","TUESDAY","WEDNESDAY","THURSDAY","FRIDAY","SATURDAY"];
 var MO=["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
@@ -179,7 +182,7 @@ function renderChips(){var box=$("chips");box.innerHTML="";CATS.forEach(function
 function render(){
   var k=dayKey(),arr=store.days[k]||[];
   $("winCount").textContent=String(arr.length);
-  $("dayLabel").textContent="TODAY \u2014 "+fmtDayShort(k);
+  $("dayLabel").textContent="TODAY — "+fmtDayShort(k);
   var s=streak();
   $("streakLabel").textContent=s>0?(s+" DAY STREAK"):"";
   var note=$("middayNote"),h=new Date().getHours();
@@ -208,7 +211,7 @@ function addWin(){
 
 function breakdown(arr){
   var m={};arr.forEach(function(e){var c=e.c||"other";m[c]=(m[c]||0)+1;});
-  return CATS.filter(function(c){return m[c[0]];}).map(function(c){return c[1]+" x"+m[c[0]];}).join(" \u00b7 ");
+  return CATS.filter(function(c){return m[c[0]];}).map(function(c){return c[1]+" x"+m[c[0]];}).join(" · ");
 }
 
 function pickAffirm(seedStr){
@@ -219,11 +222,11 @@ function pickAffirm(seedStr){
 
 function buildRecapText(){
   var k=dayKey(),arr=store.days[k]||[],lines=[];
-  lines.push("PROOF OF PRODUCTION \u2014 "+fmtDayLong(k));
+  lines.push("PROOF OF PRODUCTION — "+fmtDayLong(k));
   lines.push(arr.length+(arr.length===1?" win logged":" wins logged"));
   if(arr.length){
     lines.push("");lines.push(breakdown(arr));lines.push("");
-    arr.forEach(function(e){lines.push(fmtTime(e.t)+" \u2014 "+catLabel(e.c)+" \u2014 "+e.s);});
+    arr.forEach(function(e){lines.push(fmtTime(e.t)+" — "+catLabel(e.c)+" — "+e.s);});
   }else{
     lines.push("");lines.push("Zero on the list is not a verdict. Log what you actually did before you close the day.");
   }
@@ -231,7 +234,7 @@ function buildRecapText(){
   if(s>1)lines.push("","Streak: "+s+" days straight");
   lines.push("");
   if(arr.length){pickAffirm(k).forEach(function(q){lines.push('"'+q+'"');});}
-  lines.push("","PROOF OF PRODUCTION \u00b7 KEVIN COPELAND LLC");
+  lines.push("","PROOF OF PRODUCTION · KEVIN COPELAND LLC");
   return lines.join("\n");
 }
 
@@ -240,7 +243,7 @@ function renderRecap(){
   html+='<div class="countRow"><span id="winCount" style="font-size:46px">'+arr.length+'</span><span class="countLabel">'+(arr.length===1?"WIN":"WINS")+' logged</span></div>';
   if(arr.length){html+='<div class="recBreak">'+esc(breakdown(arr))+'</div>';
     html+='<div>';
-    arr.forEach(function(e){html+='<div class="recLine"><span class="recMeta">'+fmtTime(e.t)+' \u2014 '+esc(catLabel(e.c))+'</span><br>'+esc(e.s)+'</div>';});
+    arr.forEach(function(e){html+='<div class="recLine"><span class="recMeta">'+fmtTime(e.t)+' — '+esc(catLabel(e.c))+'</span><br>'+esc(e.s)+'</div>';});
     html+='</div>';
   }else{
     html+='<div class="recLine">Zero on the list is not a verdict. Log what you actually did before you close the day.</div>';
@@ -248,9 +251,9 @@ function renderRecap(){
   var s=streak();
   if(s>1)html+='<div class="recBreak" style="margin-top:12px">STREAK: '+s+' DAYS STRAIGHT</div>';
   html+='<div class="affirm">';
-  if(arr.length){pickAffirm(k).forEach(function(q){html+='<p>\u201c'+esc(q)+'\u201d</p>';});}
+  if(arr.length){pickAffirm(k).forEach(function(q){html+='<p>“'+esc(q)+'”</p>';});}
   html+='</div>';
-  html+='<div class="recFoot">HONEST SCOREBOARD SERIES \u00b7 KEVIN COPELAND LLC</div>';
+  html+='<div class="recFoot"><a class="brandLink" href="'+SERIES_LINK+'" target="_blank" rel="noopener noreferrer">HONEST SCOREBOARD SERIES</a> · KEVIN COPELAND LLC</div>';
   $("recapBody").innerHTML=html;
   $("recapRaw").value=buildRecapText();
 }
@@ -258,7 +261,7 @@ function renderRecap(){
 function fallbackCopy(txt){var ta=$("recapRaw");ta.hidden=false;ta.value=txt;ta.focus();ta.select();var ok=false;try{ok=document.execCommand("copy");}catch(e){}ta.hidden=true;return ok;}
 function copyRecap(){
   var txt=$("recapRaw").value,b=$("copyBtn");
-  var done=function(){b.textContent="COPIED \u2713";b.classList.add("copied");setTimeout(function(){b.textContent="COPY RECAP";b.classList.remove("copied");},1800);};
+  var done=function(){b.textContent="COPIED ✓";b.classList.add("copied");setTimeout(function(){b.textContent="COPY RECAP";b.classList.remove("copied");},1800);};
   if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done,function(){fallbackCopy(txt);done();});}else{fallbackCopy(txt);done();}
 }
 
@@ -273,7 +276,7 @@ function renderHistory(){
     var head=document.createElement("button");head.type="button";head.className="histHead";
     head.innerHTML='<span>'+esc(fmtDayLong(key))+'</span><span class="histCount">'+arr.length+(arr.length===1?" WIN":" WINS")+'</span>';
     var body=document.createElement("div");body.className="histBody";body.hidden=true;
-    var inner="";arr.forEach(function(e){inner+='<div class="histLine"><span class="recMeta">'+fmtTime(e.t)+' \u2014 '+esc(catLabel(e.c))+'</span> '+esc(e.s)+'</div>';});
+    var inner="";arr.forEach(function(e){inner+='<div class="histLine"><span class="recMeta">'+fmtTime(e.t)+' — '+esc(catLabel(e.c))+'</span> '+esc(e.s)+'</div>';});
     body.innerHTML=inner;
     head.addEventListener("click",function(){body.hidden=!body.hidden;});
     row.appendChild(head);row.appendChild(body);box.appendChild(row);
