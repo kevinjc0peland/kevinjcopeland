@@ -31,8 +31,8 @@
   #winInput{flex:1;min-width:0;font-family:'Montserrat',Arial,sans-serif;font-size:16px;font-weight:500;color:#101F3B;background:#fff;border:1.5px solid #C9DCE7;border-radius:12px;padding:12px 13px;outline:none}
   #winInput:focus{border-color:#56A6DC}
   #winInput::placeholder{color:#8FA6B8;font-weight:500}
-  #winTime{width:118px;font-family:'Montserrat',Arial,sans-serif;font-size:15px;font-weight:700;color:#101F3B;background:#fff;border:1.5px solid #C9DCE7;border-radius:12px;padding:11px 8px;text-align:center;outline:none;flex:none}
-  #winTime:focus{border-color:#56A6DC}
+  #winTime,#winDate{width:132px;font-family:'Montserrat',Arial,sans-serif;font-size:15px;font-weight:700;color:#101F3B;background:#fff;border:1.5px solid #C9DCE7;border-radius:12px;padding:11px 8px;text-align:center;outline:none;flex:none}
+  #winTime:focus,#winDate:focus{border-color:#56A6DC}
   #addBtn{background:#101F3B;color:#F5F2E9;border:none;border-radius:12px;padding:12px 16px;font-family:'Montserrat',Arial,sans-serif;font-size:12px;font-weight:800;letter-spacing:1px;cursor:pointer;white-space:nowrap}
   #addBtn:active{background:#2875A5}
   .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:11px}
@@ -44,6 +44,16 @@
   .wCat{font-size:9.5px;font-weight:800;letter-spacing:1px;color:#2875A5;white-space:nowrap;padding-top:3px}
   .wText{flex:1;font-size:13.5px;font-weight:500;line-height:1.45;word-break:break-word}
   .wDel{background:none;border:none;color:#8FA6B8;font-size:17px;line-height:1;cursor:pointer;padding:0 2px}
+  .wEdit{background:none;border:none;color:#2875A5;font-size:14px;line-height:1;cursor:pointer;padding:0 2px}
+  #winList li.editing{display:block}
+  .flash{margin:8px 0 0;font-size:12px;font-weight:700;color:#2875A5;background:#E5EFF4;border-radius:10px;padding:8px 11px}
+  .eText{width:100%;font-family:'Montserrat',Arial,sans-serif;font-size:14px;font-weight:500;color:#101F3B;background:#fff;border:1.5px solid #56A6DC;border-radius:10px;padding:9px 11px;outline:none}
+  .eRow{display:flex;flex-wrap:wrap;gap:7px;margin-top:7px;align-items:center}
+  .eTime,.eCat{font-family:'Montserrat',Arial,sans-serif;font-size:13px;font-weight:700;color:#101F3B;background:#fff;border:1.5px solid #C9DCE7;border-radius:9px;padding:8px;outline:none}
+  .eSave{background:#101F3B;color:#F5F2E9;border:none;border-radius:9px;padding:9px 13px;font-family:'Montserrat',Arial,sans-serif;font-size:11px;font-weight:800;letter-spacing:1px;cursor:pointer}
+  .eCancel{background:none;border:1.5px solid #C9DCE7;color:#355B78;border-radius:9px;padding:8px 12px;font-family:'Montserrat',Arial,sans-serif;font-size:11px;font-weight:800;letter-spacing:1px;cursor:pointer}
+  .histLine .wEdit,.histLine .wDel{background:none;border:none;color:#8FA6B8;font-size:13px;cursor:pointer;padding:0 3px}
+  .histLine .wEdit{color:#2875A5}
   .empty{font-size:13px;line-height:1.6;color:#566E88;font-style:italic;padding:6px 2px 2px}
   .footBtns{display:flex;flex-direction:column;gap:9px;margin-top:16px}
   .btnPrimary{background:#101F3B;color:#F5F2E9;border:none;border-radius:14px;padding:15px;font-family:'Montserrat',Arial,sans-serif;font-size:13px;font-weight:800;letter-spacing:1.5px;cursor:pointer;width:100%}
@@ -99,8 +109,10 @@
     <div class="dayhead"><span id="dayLabel">TODAY</span><span class="streak" id="streakLabel"></span></div>
     <div class="countRow"><span id="winCount">0</span><span class="countLabel">WINS LOGGED</span></div>
     <div class="mNote" id="middayNote" hidden></div>
+    <div class="flash" id="logFlash" hidden></div>
     <div class="addRow">
       <input id="winInput" placeholder="What did you get done?" autocomplete="off" inputmode="text">
+      <input id="winDate" type="date" aria-label="Day of the win">
       <input id="winTime" type="time" aria-label="Time of the win">
       <button id="addBtn" type="button">LOG IT</button>
     </div>
@@ -165,6 +177,9 @@ var $=function(id){return document.getElementById(id);};
 var store={days:{}};
 var selCat=null;
 var timeTouched=false;
+var editing=null;
+var flashTimer=null;
+var openDays={};
 
 function load(){try{var raw=localStorage.getItem("pop_days_v1");if(raw){var p=JSON.parse(raw);if(p&&p.days){store=p;if(!store.days)store.days={};}}}catch(e){store={days:{}};}}
 function save(){try{localStorage.setItem("pop_days_v1",JSON.stringify(store));}catch(e){}}
@@ -190,7 +205,8 @@ function render(){
   var ul=$("winList");ul.innerHTML="";
   arr.forEach(function(e,i){
     var li=document.createElement("li");
-    li.innerHTML='<span class="wTime">'+fmtTime(e.t)+'</span><span class="wCat">'+esc(catLabel(e.c))+'</span><span class="wText">'+esc(e.s)+'</span><button class="wDel" type="button" data-i="'+i+'" aria-label="Delete">&times;</button>';
+    if(editing&&!editing.inHist&&editing.day===k&&editing.i===i){li.className="editing";li.innerHTML=editorHTML(k,i);ul.appendChild(li);var et=li.querySelector(".eText");if(et)et.focus();return;}
+    li.innerHTML='<span class="wTime">'+fmtTime(e.t)+'</span><span class="wCat">'+esc(catLabel(e.c))+'</span><span class="wText">'+esc(e.s)+'</span><button class="wEdit" type="button" data-i="'+i+'" aria-label="Edit">✎</button><button class="wDel" type="button" data-i="'+i+'" aria-label="Delete">&times;</button>';
     ul.appendChild(li);
   });
   var emp=$("emptyState");
@@ -198,15 +214,36 @@ function render(){
 }
 
 function resetTime(){var d=new Date(),h=d.getHours(),m=d.getMinutes();$("winTime").value=(h<10?"0"+h:h)+":"+(m<10?"0"+m:m);}
+function resetDate(){$("winDate").value=dayKey(new Date());}
 function addWin(){
   var inp=$("winInput"),v=(inp.value||"").trim();
   if(!v){inp.focus();return;}
-  var t=Date.now(),wv=$("winTime").value;
-  if(timeTouched&&wv){var hm=wv.split(":"),d=new Date();d.setHours(+hm[0],+hm[1],0,0);t=d.getTime();}
-  var k=dayKey();
+  var dv=$("winDate").value,d;
+  if(dv){var p=dv.split("-");d=new Date(+p[0],+p[1]-1,+p[2]);}else{d=new Date();}
+  var wv=$("winTime").value;
+  if(timeTouched&&wv){var hm=wv.split(":");d.setHours(+hm[0],+hm[1],0,0);}
+  var t=d.getTime(),k=dayKey(d);
   if(!store.days[k])store.days[k]=[];
   store.days[k].push({t:t,c:selCat,s:v});
-  save();inp.value="";timeTouched=false;resetTime();render();
+  save();inp.value="";timeTouched=false;resetTime();resetDate();render();
+  if(k!==dayKey()){flash("Logged to "+fmtDayShort(k)+". It shows under PAST DAYS.");}
+}
+function flash(msg){var f=$("logFlash");f.textContent=msg;f.hidden=false;clearTimeout(flashTimer);flashTimer=setTimeout(function(){f.hidden=true;},3200);}
+function editorHTML(k,i){
+  var e=(store.days[k]||[])[i];
+  if(!e){editing=null;return "";}
+  var d=new Date(e.t),hh=d.getHours(),mm=d.getMinutes();
+  var tval=(hh<10?"0"+hh:hh)+":"+(mm<10?"0"+mm:mm);
+  var opts="";for(var ci=0;ci<CATS.length;ci++){var c=CATS[ci];opts+='<option value="'+c[0]+'"'+(c[0]===(e.c||"other")?" selected":"")+'>'+c[1]+'</option>';}
+  return '<input class="eText" value="'+esc(e.s)+'" aria-label="Edit win"><div class="eRow"><input class="eTime" type="time" value="'+tval+'"><select class="eCat">'+opts+'</select><button class="eSave" type="button" data-i="'+i+'" data-day="'+k+'">SAVE</button><button class="eCancel" type="button">CANCEL</button></div>';
+}
+function applyEdit(k,i,root){
+  var e=store.days[k]&&store.days[k][i];if(!e)return;
+  var txt=(root.querySelector(".eText").value||"").trim()||e.s;
+  var tv=root.querySelector(".eTime").value,d=new Date(e.t);
+  if(tv){var hm=tv.split(":");d.setHours(+hm[0],+hm[1],0,0);}
+  e.s=txt;e.c=root.querySelector(".eCat").value;e.t=d.getTime();
+  editing=null;save();
 }
 
 function breakdown(arr){
@@ -275,12 +312,17 @@ function renderHistory(){
     var row=document.createElement("div");row.className="histRow";
     var head=document.createElement("button");head.type="button";head.className="histHead";
     head.innerHTML='<span>'+esc(fmtDayLong(key))+'</span><span class="histCount">'+arr.length+(arr.length===1?" WIN":" WINS")+'</span>';
-    var body=document.createElement("div");body.className="histBody";body.hidden=true;
-    var inner="";arr.forEach(function(e){inner+='<div class="histLine"><span class="recMeta">'+fmtTime(e.t)+' — '+esc(catLabel(e.c))+'</span> '+esc(e.s)+'</div>';});
+    var body=document.createElement("div");body.className="histBody";
+    var inner="";arr.forEach(function(e,j){
+      if(editing&&editing.inHist&&editing.day===key&&editing.i===j){inner+='<div class="histLine editing">'+editorHTML(key,j)+'</div>';return;}
+      inner+='<div class="histLine"><span class="recMeta">'+fmtTime(e.t)+' — '+esc(catLabel(e.c))+'</span> '+esc(e.s)+' <button class="wEdit" type="button" data-i="'+j+'" data-day="'+key+'" aria-label="Edit">✎</button><button class="wDel" type="button" data-i="'+j+'" data-day="'+key+'" aria-label="Delete">&times;</button></div>';
+    });
     body.innerHTML=inner;
-    head.addEventListener("click",function(){body.hidden=!body.hidden;});
+    body.hidden=!openDays[key];
+    head.addEventListener("click",function(){openDays[key]=!openDays[key];body.hidden=!openDays[key];});
     row.appendChild(head);row.appendChild(body);box.appendChild(row);
   });
+  if(editing&&editing.inHist){var eb=box.querySelector(".editing .eText");if(eb)eb.focus();}
 }
 
 var GATE_SALT="pop2026";
@@ -340,21 +382,35 @@ document.addEventListener("DOMContentLoaded",function(){
   load();renderChips();render();
   $("addBtn").addEventListener("click",addWin);
   $("winInput").addEventListener("keydown",function(ev){if(ev.key==="Enter"){ev.preventDefault();addWin();}});
-  resetTime();
+  resetTime();resetDate();
   $("winTime").addEventListener("change",function(){timeTouched=true;});
   $("winTime").addEventListener("input",function(){timeTouched=true;});
   $("winList").addEventListener("click",function(ev){
     var t=ev.target;
-    if(t&&t.classList&&t.classList.contains("wDel")){
+    if(!t||!t.classList)return;
+    if(t.classList.contains("wDel")){
       var i=+t.getAttribute("data-i"),k=dayKey();
-      if(store.days[k]&&store.days[k][i]!==undefined){store.days[k].splice(i,1);if(!store.days[k].length)delete store.days[k];save();render();}
+      if(store.days[k]&&store.days[k][i]!==undefined){store.days[k].splice(i,1);if(!store.days[k].length)delete store.days[k];editing=null;save();render();}
+      return;
     }
+    if(t.classList.contains("wEdit")){editing={day:dayKey(),i:+t.getAttribute("data-i"),inHist:false};render();return;}
+    if(t.classList.contains("eSave")){applyEdit(t.getAttribute("data-day"),+t.getAttribute("data-i"),t.closest("li"));render();return;}
+    if(t.classList.contains("eCancel")){editing=null;render();return;}
   });
   $("recapBtn").addEventListener("click",function(){renderRecap();$("recapOverlay").hidden=false;});
   $("closeRecap").addEventListener("click",function(){$("recapOverlay").hidden=true;});
   $("recapOverlay").addEventListener("click",function(ev){if(ev.target===this){this.hidden=true;}});
   $("copyBtn").addEventListener("click",copyRecap);
   $("histBtn").addEventListener("click",function(){var p=$("histPanel");if(p.hidden){renderHistory();p.hidden=false;$("histBtn").textContent="HIDE PAST DAYS";}else{p.hidden=true;$("histBtn").textContent="PAST DAYS";}});
+  $("histList").addEventListener("click",function(ev){
+    var t=ev.target;
+    if(!t||!t.classList)return;
+    var day=t.getAttribute("data-day"),j=+t.getAttribute("data-i");
+    if(t.classList.contains("wEdit")){editing={day:day,i:j,inHist:true};renderHistory();return;}
+    if(t.classList.contains("wDel")){if(day&&store.days[day]){store.days[day].splice(j,1);if(!store.days[day].length)delete store.days[day];editing=null;save();renderHistory();render();}return;}
+    if(t.classList.contains("eSave")){applyEdit(day,j,t.closest(".histRow"));renderHistory();render();return;}
+    if(t.classList.contains("eCancel")){editing=null;renderHistory();return;}
+  });
   $("gateBtn").addEventListener("click",gateSubmit);
   $("gatePass1").addEventListener("keydown",function(ev){if(ev.key==="Enter"){ev.preventDefault();gateSubmit();}});
   $("gatePass2").addEventListener("keydown",function(ev){if(ev.key==="Enter"){ev.preventDefault();gateSubmit();}});
