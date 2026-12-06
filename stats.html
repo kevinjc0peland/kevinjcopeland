@@ -104,6 +104,7 @@ tr:last-child td{border-bottom:none;}
     <h1 class="anton">The Gig<br>Ledger<span style="color:var(--carolina)">.</span></h1>
     <div class="rule"></div>
     <p id="gateMsg">Private Kevin Copeland LLC page. Enter your passcode to pull the numbers up.</p>
+    <input id="gateUser" type="text" autocapitalize="none" autocomplete="username" spellcheck="false" placeholder="Username">
     <input id="pw1" type="password" inputmode="numeric" autocomplete="off" placeholder="Passcode">
     <input id="pw2" type="password" inputmode="numeric" autocomplete="off" placeholder="Repeat passcode" style="display:none">
     <button id="gateBtn">Unlock</button>
@@ -250,7 +251,8 @@ tr:last-child td{border-bottom:none;}
       <span style="font-size:11px; color:#5A6B80; align-self:center;" id="countLbl"></span>
     </div>
     <div class="tblwrap"><table id="allTbl"><thead><tr><th>Date</th><th>Platform</th><th>Earned</th><th>Miles</th><th>Hours</th><th>Business</th><th></th></tr></thead><tbody></tbody></table></div>
-    <div class="note">Everything lives in this browser on this device. Export a CSV or JSON backup now and then so the numbers are never trapped in one phone.</div>
+    <div class="note">Your numbers live in this browser and sync to your private Google Drive with your username and passcode &mdash; sign in on the next phone and the ledger follows you. Export a CSV or JSON backup now and then anyway.</div>
+    <div class="note" id="syncLine"></div>
   </section>
 
   <!-- EXPENSES -->
@@ -344,7 +346,7 @@ tr:last-child td{border-bottom:none;}
 
 </main>
 
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script><script src="stats.js"></script><script src="assets/tesla-superchargers.js"></script><script src="stats2.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script><script src="stats.js"></script><script src="assets/tesla-superchargers.js"></script><script src="stats2.js"></script><script src="sync.js"></script>
 <script>
 (function(){
 "use strict";
