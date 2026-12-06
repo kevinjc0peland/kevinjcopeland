@@ -35,7 +35,7 @@ function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open('kcllc_g
 function tx(mode){return db.transaction('entries',mode).objectStore('entries');}
 function putEntry(e){return new Promise((res,rej)=>{const q=tx('readwrite').put(e);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);});}
 function delEntry(id){return new Promise(res=>{tx('readwrite').delete(id).onsuccess=()=>res();});}
-function allEntries(){return new Promise(res=>{const q=tx('readonly').getAll();q.onsuccess=()=>res(q.result||[]);});}
+function allEntries(){if(!db)return Promise.resolve([]);return new Promise(res=>{const q=tx('readonly').getAll();q.onsuccess=()=>res(q.result||[]);});}
 
 /* ---------- state ---------- */
 let shots=[], editId=null;
