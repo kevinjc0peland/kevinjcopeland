@@ -1,0 +1,11 @@
+{
+  "posts": [
+    {
+      "file": "_scheduled/EXAMPLE.html",
+      "publish_date": "2099-01-01",
+      "target_path": "posts/EXAMPLE-do-not-publish.html",
+      "shelf": "none",
+      "card_html": ""
+    }
+  ]
+}

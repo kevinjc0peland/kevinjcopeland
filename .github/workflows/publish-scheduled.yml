@@ -1,0 +1,17 @@
+name: Publish scheduled posts
+on:
+  schedule:
+    - cron: '15 13 * * *'
+    - cron: '15 14 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: scheduled-publisher
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 _scheduled/publish.py
