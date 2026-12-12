@@ -46,6 +46,19 @@ syncDayCard=function(){
   if(typeof syncDayCard==='function')syncDayCard();
 })();
 
+(function buildSpotUI(){
+  var biz=$('f-biz');if(!biz)return;
+  if(!$('saveSpotBtn')){
+    var btn=document.createElement('button');btn.type='button';btn.className='btn ghost small';btn.id='saveSpotBtn';btn.textContent='Save spot';btn.style.whiteSpace='nowrap';
+    var row=document.createElement('div');row.style.display='flex';row.style.gap='6px';
+    biz.parentNode.insertBefore(row,biz);
+    row.appendChild(biz);row.appendChild(btn);
+    var dl=document.createElement('datalist');dl.id='bizList';
+    row.insertAdjacentElement('afterend',dl);
+    biz.setAttribute('list','bizList');
+  }
+})();
+
 /* ---- saved spots: save a pickup location once, the name fills the address next time ---- */
 var spotCache=[];
 function ensureLoc(){return new Promise(function(res){
@@ -63,9 +76,11 @@ function locTx(mode){return db.transaction('locations',mode).objectStore('locati
 function allSpots(){if(!db)return Promise.resolve([]);return new Promise(function(res){var q;try{q=locTx('readonly').getAll();}catch(e){return res([]);}q.onsuccess=function(){res(q.result||[]);};q.onerror=function(){res([]);};});}
 function putSpot(s){return new Promise(function(res,rej){var q=locTx('readwrite').put(s);q.onsuccess=function(){res(q.result);};q.onerror=function(){rej(q.error);};});}
 function loadSpots(){
-  var go=function(){ensureLoc().then(function(ok){if(!ok)return;allSpots().then(function(l){spotCache=l||[];buildBizList();});});};
-  if(db)go();
-  else{var iv=setInterval(function(){if(db){clearInterval(iv);go();}},100);setTimeout(function(){clearInterval(iv);},15000);}
+  var iv=setInterval(function(){
+    if(!db)return;
+    clearInterval(iv);
+    ensureLoc().then(function(ok){if(!ok)return;allSpots().then(function(l){spotCache=l||[];buildBizList();});});
+  },250);
 }
 function spotAddr(s){return [s.addr,s.suite,s.city,s.state,s.zip].filter(Boolean).join(', ');}
 function buildBizList(){
