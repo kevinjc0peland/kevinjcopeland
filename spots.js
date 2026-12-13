@@ -1,9 +1,10 @@
-/* ---------- spots.js v4 (Dec 12 2026) ----------
+/* ---------- spots.js v5 (Dec 12 2026) ----------
    1. Reports > Weekly now takes any start and finish date (12/16 to 12/20 counts).
-   2. Log a job: "Save spot" keeps a pickup location, and the business name
+   2. Reports > Monthly now takes any month and year (a month input, not just this month).
+   3. Log a job: "Save spot" keeps a pickup location, and the business name
       field searches saved spots plus past jobs and fills the address in.
-   v3: saved spots live in localStorage (kg_spots) — no database version bump.
-   v4: openDB runs versionless so a database left at v2 by an earlier build
+   Saved spots live in localStorage (kg_spots) — no database version bump.
+   openDB runs versionless so a database left at v2 by an earlier build
    opens fine again, and a late boot retry covers an already-unlocked tab. */
 (function(){
 "use strict";
@@ -31,7 +32,10 @@ rangeFilter=function(range,list){
     var wb=weekBounds(t);
     return list.filter(function(e){return e.date>=wb[0]&&e.date<=wb[1];});
   }
-  if(range==='month')return list.filter(function(e){return e.date.slice(0,7)===t.slice(0,7);});
+  if(range==='month'){
+    var mv=($('rMonth')&&$('rMonth').value)||t.slice(0,7);
+    return list.filter(function(e){return e.date.slice(0,7)===mv;});
+  }
   if(range==='year')return list.filter(function(e){return e.date.slice(0,4)===t.slice(0,4);});
   return list.slice();
 };
@@ -42,19 +46,28 @@ syncDayCard=function(){
   if(r==='day'&&$('rDay')&&!$('rDay').value)$('rDay').value=todayStr();
   var w=$('rWeekCard');if(w)w.style.display=r==='week'?'block':'none';
   if(r==='week'&&$('rFrom')&&$('rTo')&&!$('rFrom').value&&!$('rTo').value){var wb=weekBounds(todayStr());$('rFrom').value=wb[0];$('rTo').value=wb[1];}
+  var m=$('rMonthCard');if(m)m.style.display=r==='month'?'block':'none';
+  if(r==='month'&&$('rMonth')&&!$('rMonth').value)$('rMonth').value=todayStr().slice(0,7);
 };
 
 (function buildRangeUI(){
   var sel=$('rRange');
-  if(sel){var wk=sel.querySelector('option[value="week"]');if(wk)wk.textContent='Weekly — set start and finish';}
+  if(sel){var wk=sel.querySelector('option[value="week"]');if(wk)wk.textContent='Weekly — set start and finish';
+    var mo=sel.querySelector('option[value="month"]');if(mo)mo.textContent='Monthly — pick month and year';}
   var dayCard=$('rDayCard');
   if(dayCard&&!$('rWeekCard')){
     var card=document.createElement('div');card.className='card';card.id='rWeekCard';card.style.display='none';
     card.innerHTML='<div class="row2"><div><label>Start</label><input type="date" id="rFrom"></div><div><label>Finish</label><input type="date" id="rTo"></div></div><div class="note">Set any start and finish — 12/16 to 12/20 counts. Both days are included.</div>';
     dayCard.insertAdjacentElement('afterend',card);
   }
+  if(dayCard&&!$('rMonthCard')){
+    var mc=document.createElement('div');mc.className='card';mc.id='rMonthCard';mc.style.display='none';
+    mc.innerHTML='<div class="row2"><div><label>Month</label><input type="month" id="rMonth"></div></div><div class="note">Pick any month and year — the report runs that whole month.</div>';
+    dayCard.insertAdjacentElement('afterend',mc);
+  }
   if($('rFrom'))$('rFrom').addEventListener('change',function(){if(typeof renderReports==='function')renderReports();});
   if($('rTo'))$('rTo').addEventListener('change',function(){if(typeof renderReports==='function')renderReports();});
+  if($('rMonth'))$('rMonth').addEventListener('change',function(){if(typeof renderReports==='function')renderReports();});
   if(typeof syncDayCard==='function')syncDayCard();
 })();
 
