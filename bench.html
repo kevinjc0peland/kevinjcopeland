@@ -303,6 +303,7 @@ async function benchSignup(){
   const h=await shaHex(name+"|"+pass);
   const i=await fetch(SUPA_URL+"/rest/v1/bench_members",{method:"POST",headers:{apikey:SUPA_KEY,Authorization:"Bearer "+SUPA_KEY,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify([{name:name,pass:h,email:email||null}])});
   if(!i.ok){gateMsg("Couldn't create the member. Try again in a moment.");return;}
+  await taskSignIn(name,pass);
   localStorage.setItem("bench_member",JSON.stringify({name:name}));render();
  }catch(e){gateMsg("Couldn't reach the room. Check your connection and try again.");}
 }
@@ -321,6 +322,7 @@ async function benchLogin(){
   if(!list.length){gateMsg("No member with that name yet. Create a member first.");return;}
   const h=await shaHex(name+"|"+pass);
   if(h!==list[0].pass){gateMsg("Wrong passcode. Try again.");return;}
+  await taskSignIn(name,pass);
   localStorage.setItem("bench_member",JSON.stringify({name:name}));render();
  }catch(e){gateMsg("Couldn't reach the room. Check your connection and try again.");}
 }
@@ -964,5 +966,155 @@ function polish(root){const walk=document.createTreeWalker(root,NodeFilter.SHOW_
 polish(document.body);new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.nodeType===1)polish(n);}).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
-<style id="bench-house-kit">:root{--red:#2875A5;--red-soft:#E5EFF4;--purple:#2875A5;--purple-soft:#E5EFF4;--green:#2875A5;--green-soft:#E5EFF4;--amber:#2875A5;--amber-soft:#F7F4EC;--blue:#4B9CD3;--blue-soft:#E5EFF4;--navy:#1B2A4A;--cream:#F7F4EC;--ink:#1B2A4A;--muted:#2875A5;--line:#E5EFF4;--bg:#F7F4EC;--card:#FAFCFF}body,button,input,select,textarea{font-family:Arial,sans-serif}h1,h2,h3,h4,.brand .name,.fcard .t,.phead .t,.editor input.title,.lrow .t,.gtitle,.ctitle{font-family:Georgia,serif;font-weight:700}button{text-transform:none!important}button:hover,.btn:hover,.gbtn:hover,.csend:hover{background-color:#226E9E;color:#FAFCFF}.db th,.side h4,.sopH{text-transform:none;letter-spacing:normal}.gcard,.modal,.pfc,.listcard{background:#FAFCFF}.gbtn,.csend,.btn:not(.ghost){background:#2875A5;color:#FAFCFF}.ginput{background:#FAFCFF}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #4B9CD3;outline-offset:3px}</style></body>
+<style id="bench-house-kit">:root{--red:#2875A5;--red-soft:#E5EFF4;--purple:#2875A5;--purple-soft:#E5EFF4;--green:#2875A5;--green-soft:#E5EFF4;--amber:#2875A5;--amber-soft:#F7F4EC;--blue:#4B9CD3;--blue-soft:#E5EFF4;--navy:#1B2A4A;--cream:#F7F4EC;--ink:#1B2A4A;--muted:#2875A5;--line:#E5EFF4;--bg:#F7F4EC;--card:#FAFCFF}body,button,input,select,textarea{font-family:Arial,sans-serif}h1,h2,h3,h4,.brand .name,.fcard .t,.phead .t,.editor input.title,.lrow .t,.gtitle,.ctitle{font-family:Georgia,serif;font-weight:700}button{text-transform:none!important}button:hover,.btn:hover,.gbtn:hover,.csend:hover{background-color:#226E9E;color:#FAFCFF}.db th,.side h4,.sopH{text-transform:none;letter-spacing:normal}.gcard,.modal,.pfc,.listcard{background:#FAFCFF}.gbtn,.csend,.btn:not(.ghost){background:#2875A5;color:#FAFCFF}.ginput{background:#FAFCFF}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #4B9CD3;outline-offset:3px}</style>
+<script>
+/* Shared Bench tasks use server validated member sessions */
+const TASK_SESSION_KEY = "bench-task-session-v1";
+let taskLoading = false;
+let taskWriting = false;
+let taskLoaded = false;
+let taskError = "";
+let taskGeneration = 0;
+const taskOriginalRender = render;
+const taskOriginalView = viewTasks;
+try {
+ const previous = localStorage.getItem(LSKEY);
+ if (previous && !localStorage.getItem("bench-tasks-before-shared")) {
+  const old = JSON.parse(previous);
+  if (old.tasks) localStorage.setItem("bench-tasks-before-shared", JSON.stringify(old.tasks));
+ }
+} catch (e) {}
+S.tasks = [];
+save = function () {
+ const {tasks, ...workspace} = S;
+ localStorage.setItem(LSKEY, JSON.stringify(workspace));
+};
+function taskSession() {
+ return benchUser() && sessionStorage.getItem(TASK_SESSION_KEY);
+}
+async function taskRequest(path, method = "GET", body) {
+ const headers = {apikey: SUPA_KEY, Authorization: "Bearer " + SUPA_KEY};
+ headers["Content-Type"] = "application/json";
+ headers["x-bench-task-session"] = taskSession() || "";
+ headers.Prefer = "return=representation";
+ const options = {method, headers};
+ if (body !== undefined) options.body = JSON.stringify(body);
+ const response = await fetch(SUPA_URL + "/rest/v1/" + path, options);
+ if (!response.ok) throw new Error("Could not sync shared tasks");
+ return response.status === 204 ? null : response.json();
+}
+async function taskSignIn(name, pass) {
+ sessionStorage.removeItem(TASK_SESSION_KEY);
+ taskGeneration++;
+ S.tasks = [];
+ taskLoaded = false;
+ taskError = "";
+ try {
+  const token = await taskRequest("rpc/bench_tasks_sign_in", "POST", {member_name: name, member_pass: pass});
+  if (typeof token !== "string" || !token) throw new Error("Sign in again for shared tasks");
+  sessionStorage.setItem(TASK_SESSION_KEY, token);
+ } catch (e) {taskError = "Shared tasks could not connect. Sign in again to retry.";}
+}
+function taskPaint() {
+ if (!["home", "tasks"].includes(VIEW.page)) return;
+ const active = document.activeElement;
+ if (active && active.id === "quicktask") return;
+ taskOriginalRender();
+}
+async function loadSharedTasks() {
+ if (taskLoading || taskWriting || !taskSession()) return;
+ const generation = taskGeneration;
+ taskLoading = true;
+ try {
+  const valid = await taskRequest("rpc/bench_tasks_member", "POST", {});
+  if (generation !== taskGeneration) return;
+  if (!valid) {
+   sessionStorage.removeItem(TASK_SESSION_KEY);
+   S.tasks = [];
+   taskLoaded = false;
+   taskError = "Sign in again to reconnect shared tasks.";
+   taskPaint();
+   return;
+  }
+  const rows = await taskRequest("bench_tasks?select=id,text,done,due&order=created_at.desc,id.asc");
+  if (generation !== taskGeneration) return;
+  if (!Array.isArray(rows)) throw new Error("Could not load shared tasks");
+  const changed = JSON.stringify(rows) !== JSON.stringify(S.tasks) || !taskLoaded || taskError;
+  S.tasks = rows;
+  taskLoaded = true;
+  taskError = "";
+  if (changed) taskPaint();
+ } catch (e) {
+  taskError = "Could not sync shared tasks. Retrying shortly.";
+  taskPaint();
+ } finally {taskLoading = false;}
+}
+viewTasks = function () {
+ if (!taskSession()) return '<div class="viewhead"><h2>Tasks</h2></div><div class="panel"><p>Sign in to Team Chat again to connect shared tasks.</p><button class="btn" onclick="benchLogout();go(&quot;chat&quot;)">Sign in for shared tasks</button></div>';
+ const notice = taskError || (taskLoaded ? "" : "Loading shared tasks");
+ return (notice ? '<p role="status">' + esc(notice) + '</p>' : "") + taskOriginalView();
+};
+render = function () {
+ if (!taskSession()) S.tasks = [];
+ taskOriginalRender();
+ if (["home", "tasks"].includes(VIEW.page)) loadSharedTasks();
+};
+const taskOriginalLogout = benchLogout;
+benchLogout = function () {
+ sessionStorage.removeItem(TASK_SESSION_KEY);
+ taskGeneration++;
+ taskLoaded = false;
+ S.tasks = [];
+ taskOriginalLogout();
+};
+async function writeSharedTask(path, method, body) {
+ if (!taskSession()) {go("tasks"); return false;}
+ if (taskWriting || !taskLoaded) return false;
+ taskWriting = true;
+ taskGeneration++;
+ try {
+  const result = await taskRequest(path, method, body);
+  if (!Array.isArray(result) || !result.length) throw new Error("Shared task was not saved");
+  taskError = "";
+  return true;
+ } catch (e) {
+  taskError = "Task was not saved. Check the connection and try again.";
+  alert(taskError);
+  return false;
+ } finally {taskWriting = false;}
+}
+quickAdd = async function () {
+ const input = document.getElementById("quicktask");
+ const text = input && input.value.trim();
+ if (!text) return;
+ if (!taskSession()) {go("tasks"); return;}
+ if (await writeSharedTask("bench_tasks", "POST", {text, done: false, due: null})) {
+  input.value = "";
+  input.blur();
+  await loadSharedTasks();
+  render();
+  const next = document.getElementById("quicktask");
+  if (next) next.focus();
+ }
+};
+toggleTask = async function (id) {
+ const task = S.tasks.find(item => item.id === id);
+ if (task && await writeSharedTask("bench_tasks?id=eq." + encodeURIComponent(id), "PATCH", {done: !task.done})) {
+  await loadSharedTasks();
+  render();
+ }
+};
+delTask = async function (id) {
+ if (await writeSharedTask("bench_tasks?id=eq." + encodeURIComponent(id), "DELETE")) {
+  await loadSharedTasks();
+  render();
+ }
+};
+setInterval(function () {
+ if (!document.hidden && ["home", "tasks"].includes(VIEW.page)) loadSharedTasks();
+}, 5000);
+render();
+</script>
+
+</body>
 </html>
