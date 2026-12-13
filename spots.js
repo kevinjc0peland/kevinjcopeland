@@ -1,12 +1,22 @@
-/* ---------- spots.js v3 (Dec 12 2026) ----------
+/* ---------- spots.js v4 (Dec 12 2026) ----------
    1. Reports > Weekly now takes any start and finish date (12/16 to 12/20 counts).
    2. Log a job: "Save spot" keeps a pickup location, and the business name
       field searches saved spots plus past jobs and fills the address in.
-   v3: saved spots live in localStorage (kg_spots). No database version bump,
-   no connection juggling — the ledger's own data is never touched here. */
+   v3: saved spots live in localStorage (kg_spots) — no database version bump.
+   v4: openDB runs versionless so a database left at v2 by an earlier build
+   opens fine again, and a late boot retry covers an already-unlocked tab. */
 (function(){
 "use strict";
 var $=function(id){return document.getElementById(id);};
+
+/* ---- keep the ledger database openable at any version ---- */
+openDB=function(){return new Promise(function(res,rej){
+  var r=indexedDB.open('kcllc_gig_ledger');
+  r.onupgradeneeded=function(){var s=r.result;
+    if(!s.objectStoreNames.contains('entries'))s.createObjectStore('entries',{keyPath:'id',autoIncrement:true});};
+  r.onsuccess=function(){res(r.result);};
+  r.onerror=function(){rej(r.error);};
+});};
 
 /* ---- weekly report: custom start and finish ---- */
 function fmtD(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
@@ -97,5 +107,14 @@ $('saveSpotBtn').onclick=function(){
   writeSpots(l);spotCache=l;buildBizList();
   $('oStatus').textContent='Spot saved. Next job, type the name and the address fills itself in.';
 };
+
+/* ---- late boot retry: if the page unlocked before this file loaded and the
+   database never opened (an older failed open), open it now and paint ---- */
+setTimeout(function(){
+  if(typeof db==='undefined'||!db){
+    openDB().then(function(d){db=d;if(typeof render==='function')render();loadSpots();}).catch(function(){});
+  }
+},300);
+
 loadSpots();
 })();
