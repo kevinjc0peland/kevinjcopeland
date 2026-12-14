@@ -712,6 +712,16 @@ async function uploadEOD(input){
 .bedit{display:flex;gap:8px;align-items:center;flex:1;min-width:260px;flex-wrap:wrap}
 .bedit input,.bedit select{flex:1;padding:8px 10px;border:1px solid #d9dadd;border-radius:8px;font-size:13px;min-width:120px}
 .btn.sm{padding:6px 12px;font-size:12.5px}
+.brand-headshots{margin-top:28px}
+.brand-headshots h3{color:var(--navy);margin:0 0 6px}
+.brand-portrait-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),280px));gap:18px}
+.brand-portrait{margin:0;overflow:hidden}
+.brand-portrait a{display:block}
+.brand-portrait img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:contain}
+.brand-portrait figcaption{padding:14px 16px}
+.brand-portrait strong{display:block;color:var(--navy);font-size:16px}
+.brand-portrait span{display:block;color:#4b4f56;font-size:13px;margin-top:5px}
+
 </style>
 <script>
 /* ===== documents hub: SOPs + Branding ===== */
@@ -844,10 +854,21 @@ async function loadProfile(){
   }catch(e){box.innerHTML='<div class="empty">Could not load the profile. Try again.</div>';}
 }
 /* ---- Branding ---- */
+// Add future portraits as name, image and description rows.
+var BRAND_HEADSHOTS=[
+  ['Ace','photo-8470fe2b.jpg','Clay robot with a wool scarf'],
+  ['Aria','photo-d8d5ac08.jpg','Navy and cream felted wool fox']
+];
+function viewBrandHeadshots(){
+  return '<section class="brand-headshots" aria-labelledby="brand-headshots-title"><h3 id="brand-headshots-title">Headshots</h3><p class="sub">Team portrait library</p><div class="brand-portrait-grid">'+BRAND_HEADSHOTS.map(function(p){
+    return '<figure class="listcard brand-portrait"><a href="'+esc(p[1])+'" target="_blank" rel="noopener"><img src="'+esc(p[1])+'" alt="'+esc(p[0]+' '+p[2])+'" width="1254" height="1254" loading="lazy"></a><figcaption><strong>'+esc(p[0])+'</strong><span>'+esc(p[2])+'</span></figcaption></figure>';
+  }).join('')+'</div></section>';
+}
+
 function viewBrand(){
   return '<div class="viewhead"><h2>Branding</h2><button class="btn" onclick="brandToggle()">'+(BRAND_EDIT?"Done":"Edit")+"</button></div>"
   +'<div class="sub" style="margin:0 0 14px">Fonts, exact colors and standards, so everyone ships the same look.</div>'
-  +'<div class="listcard" id="brandlist"><div class="empty">Loading\u2026</div></div>';
+  +'<div class="listcard" id="brandlist"><div class="empty">Loading\u2026</div></div>'+viewBrandHeadshots();
 }
 function brandToggle(){BRAND_EDIT=!BRAND_EDIT;render();}
 async function loadBrand(){
