@@ -1137,5 +1137,73 @@ setInterval(function () {
 render();
 </script>
 
+
+<style>
+.bnote-field{display:block;width:100%;padding:12px;margin:8px 0 16px;border:1px solid var(--line);border-radius:9px;background:white}.bnote-title{font:700 26px Georgia,serif}.bnote-body{min-height:220px;resize:vertical}.bnote-media{display:block;max-width:100%;max-height:540px;margin:14px 0;border-radius:10px}.bnote-discuss{margin-top:28px;padding-top:20px;border-top:1px solid var(--line)}.bnote-comment{padding:12px 0;border-bottom:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere}.bnote-meta{color:var(--muted);font-size:12px;margin:8px 0}.bnote-tools{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:12px 0}.bnote-tools label{display:flex;flex-direction:column;gap:8px;max-width:100%}.bnote-tools input{max-width:100%}.bnote-status{margin:12px 0;min-height:18px}.bnote-wrap h3{margin:18px 0 8px}
+</style>
+<script>
+/* Shared Notes use the existing server validated Bench member session */
+let notesReady=false,notesLoading=false,notesBusy=false,notesDirty=false,notesEpoch=0,notesError='';
+let noteComments={},noteMedia={},noteCommentsLoading={};
+const NOTES_MAX=52428800;
+try{const old=JSON.parse(localStorage.getItem(LSKEY)||'{}');if(old.notes?.length&&!localStorage.getItem('bench-notes-before-shared'))localStorage.setItem('bench-notes-before-shared',JSON.stringify(old.notes));}catch(e){}
+S.notes=[];
+const notesBaseSave=save;
+save=function(){const {tasks,notes,...workspace}=S;localStorage.setItem(LSKEY,JSON.stringify(workspace));};
+async function notesRequest(path,method='GET',body){
+ const response=await fetch(SUPA_URL+'/rest/v1/'+path,{method,headers:{apikey:SUPA_KEY,Authorization:'Bearer '+SUPA_KEY,'Content-Type':'application/json','x-bench-task-session':taskSession()||'',Prefer:'return=representation'},...(body===undefined?{}:{body:JSON.stringify(body)})});
+ if(!response.ok)throw new Error('Notes could not be saved. Sign in again or try once more.');
+ return response.status===204?null:response.json();
+}
+function notesStatus(text){const el=document.getElementById('bnote-status');if(el)el.textContent=text;}
+async function loadSharedNotes(){
+ if(notesLoading||!taskSession())return;
+ notesLoading=true;const epoch=notesEpoch;
+ try{if(!await notesRequest('rpc/bench_tasks_member','POST',{})){sessionStorage.removeItem(TASK_SESSION_KEY);S.notes=[];throw new Error('Sign in again to connect Notes.');}
+ const rows=await notesRequest('bench_notes?select=*&order=updated_at.desc');
+ if(epoch!==notesEpoch)return;
+ S.notes=rows.map(x=>({...x,updated:new Date(x.updated_at).getTime()}));notesReady=true;notesError='';
+ }catch(e){notesError=e.message;}finally{notesLoading=false;}
+ if(['notes','home','space'].includes(VIEW.page)||(VIEW.page==='note'&&!notesDirty&&!notesBusy))render();
+}
+const notesBaseList=viewList;
+viewList=function(kind){if(kind!=='note')return notesBaseList(kind);
+ if(!taskSession())return '<div class="viewhead"><h2>Notes</h2></div><p>Sign in to use shared Notes.</p><button class="btn" onclick="benchLogout();go(&quot;chat&quot;)">Member sign in</button>';
+ return '<div class="viewhead"><h2>Notes</h2><button class="btn" onclick="newItem(&quot;note&quot;,null)" '+(notesBusy?'disabled':'')+'>+ New Note</button><button class="btn" onclick="loadSharedNotes()">Refresh</button></div><p class="bnote-status" role="status">'+esc(notesError||(!notesReady?'Loading shared Notes':''))+'</p><div class="listcard">'+(S.notes.length?S.notes.map(n=>'<button class="lrow" style="width:100%;text-align:left" onclick="go(&quot;note&quot;,&quot;'+n.id+'&quot;)"><div class="t">'+esc(n.title||'Untitled')+'</div><div class="m">'+esc(n.author)+'</div></button>').join(''):'<div class="empty">'+(notesReady?'No shared notes yet':'Connecting')+'</div>')+'</div>';
+};
+const notesBaseNew=newItem;
+newItem=async function(kind,space){if(kind!=='note')return notesBaseNew(kind,space);if(notesBusy)return;if(!taskSession()){benchLogout();go('chat');return;}notesBusy=true;
+ try{const rows=await notesRequest('bench_notes','POST',{title:'Untitled',body:''});if(!rows?.length)throw new Error('Note was not created.');S.notes.unshift({...rows[0],updated:Date.now()});notesReady=true;go('note',rows[0].id);}catch(e){alert(e.message);}finally{notesBusy=false;}
+};
+const notesBaseEditor=viewEditor;
+viewEditor=function(kind,id){if(kind!=='note')return notesBaseEditor(kind,id);
+ if(!taskSession())return '<h2>Notes</h2><p>Sign in to open this note.</p><button class="btn" onclick="benchLogout();go(&quot;chat&quot;)">Member sign in</button>';
+ const n=S.notes.find(n=>n.id===id);if(!n)return '<h2>Notes</h2><p>Open Notes to load shared notes.</p><button class="btn" onclick="go(&quot;notes&quot;)">Open Notes</button>';
+ return '<div class="bnote-wrap"><div class="crumb"><button class="link" onclick="go(&quot;notes&quot;)">← Notes</button></div><p class="bnote-meta">'+esc(n.author)+' · '+esc(new Date(n.created_at).toLocaleDateString())+'</p><form onsubmit="saveBenchNote(event,&quot;'+id+'&quot;)"><label for="bn-title">Title</label><input class="bnote-field bnote-title" id="bn-title" maxlength="300" required value="'+esc(n.title)+'" oninput="notesDirty=true"><label for="bn-body">Body</label><textarea class="bnote-field bnote-body" id="bn-body" maxlength="200000" oninput="notesDirty=true">'+esc(n.body)+'</textarea><div id="bn-media"></div><h3>Attachments</h3><p>Images and screen recordings up to 50 MB per file</p><div class="bnote-tools"><label>Image or screenshot<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onchange="uploadBenchNote(this,&quot;'+id+'&quot;,&quot;image&quot;)"></label><label>Video or screen recording<input type="file" accept="video/mp4,video/webm,video/quicktime" onchange="uploadBenchNote(this,&quot;'+id+'&quot;,&quot;video&quot;)"></label></div><h3><label for="bn-transcript">Transcript</label></h3><p>Fill this in later for the screen recording</p><textarea class="bnote-field" style="min-height:130px" id="bn-transcript" maxlength="200000" oninput="notesDirty=true">'+esc(n.transcript)+'</textarea><button class="btn" id="bn-save" type="submit">Save note</button><p class="bnote-status" id="bnote-status" role="status" aria-live="polite"></p></form><section class="bnote-discuss"><h3>Discussion</h3><button class="link" onclick="loadBenchComments(&quot;'+id+'&quot;)">Refresh comments</button><div id="bn-comments" aria-live="polite">Loading comments</div><form onsubmit="addBenchComment(event,&quot;'+id+'&quot;)"><label for="bn-comment">Comment</label><textarea class="bnote-field" id="bn-comment" maxlength="10000" required></textarea><button class="btn" id="bn-comment-send" type="submit">Add comment</button></form></section></div>';
+};
+async function saveBenchNote(event,id){if(event)event.preventDefault();if(notesBusy)return false;notesBusy=true;
+ const button=document.getElementById('bn-save');if(button)button.disabled=true;
+ try{const patch={title:document.getElementById('bn-title').value.trim(),body:document.getElementById('bn-body').value,transcript:document.getElementById('bn-transcript').value};if(!patch.title)throw new Error('Add a title before saving.');const rows=await notesRequest('bench_notes?id=eq.'+id,'PATCH',patch);if(!rows?.length)throw new Error('Note was not saved.');Object.assign(S.notes.find(n=>n.id===id),rows[0]);notesDirty=false;notesStatus('Note saved');return true;}catch(e){notesStatus(e.message);return false;}finally{notesBusy=false;if(button)button.disabled=false;}
+}
+async function noteFileRequest(body){const r=await fetch(SUPA_URL+'/functions/v1/bench-note-files',{method:'POST',headers:{apikey:SUPA_KEY,Authorization:'Bearer '+SUPA_KEY,'Content-Type':'application/json','x-bench-task-session':taskSession()||''},body:JSON.stringify(body)});const d=await r.json();if(!r.ok)throw new Error(d.error||'Attachment request failed.');return d;}
+async function uploadBenchNote(input,id,kind){const file=input.files[0];if(!file)return;if(notesBusy){input.value='';return;}const allowed=kind==='image'?['image/jpeg','image/png','image/webp','image/gif']:['video/mp4','video/webm','video/quicktime'];if(!allowed.includes(file.type)||file.size<1||file.size>NOTES_MAX){notesStatus('Choose a supported '+kind+' up to 50 MB.');input.value='';return;}notesBusy=true;document.querySelectorAll('.bnote-wrap input[type=file],#bn-save').forEach(e=>e.disabled=true);notesStatus('Uploading '+kind);let path;
+ try{const signed=await noteFileRequest({action:'upload',note:id,type:file.type,size:file.size});path=signed.path;const r=await fetch(signed.url,{method:'PUT',headers:{'Content-Type':file.type,'x-upsert':'false'},body:file});if(!r.ok)throw new Error('Upload failed. Check the file and try again.');const n=S.notes.find(n=>n.id===id),field=kind+'_path',old=n[field];const rows=await notesRequest('bench_notes?id=eq.'+id,'PATCH',{[field]:path});if(!rows?.length)throw new Error('Attachment was not saved.');Object.assign(n,rows[0]);await showBenchMedia(id);notesStatus('Attachment saved');if(old)await noteFileRequest({action:'discard',note:id,path:old}).catch(()=>{});
+ }catch(e){notesStatus(e.message);if(path)await noteFileRequest({action:'discard',note:id,path}).catch(()=>{});}finally{notesBusy=false;input.value='';document.querySelectorAll('.bnote-wrap input[type=file],#bn-save').forEach(e=>e.disabled=false);}
+}
+async function showBenchMedia(id){const holder=document.getElementById('bn-media');if(!holder)return;const n=S.notes.find(n=>n.id===id);if(!n?.image_path&&!n?.video_path){holder.innerHTML='';return;}try{const d=await noteFileRequest({action:'read',note:id});if(VIEW.page!=='note'||VIEW.id!==id)return;holder.replaceChildren();for(const f of d.files){if(!f.signedUrl)continue;const image=f.path===n.image_path;const el=document.createElement(image?'img':'video');el.className='bnote-media';el.src=f.signedUrl;if(image)el.alt='Note image attachment';else{el.controls=true;el.preload='metadata';el.setAttribute('aria-label','Note video attachment');el.style.width='100%';}holder.appendChild(el);}}catch(e){holder.textContent='Attachments could not load. Reopen the note to retry.';}}
+async function loadBenchComments(id){if(noteCommentsLoading[id]||!taskSession())return;noteCommentsLoading[id]=true;try{const rows=await notesRequest('bench_note_comments?note_id=eq.'+id+'&select=*&order=created_at.asc,id.asc');if(VIEW.page!=='note'||VIEW.id!==id)return;const el=document.getElementById('bn-comments');if(el)el.innerHTML=rows.length?rows.map(c=>'<div class="bnote-comment"><strong>'+esc(c.member_name)+'</strong><p>'+esc(c.body)+'</p></div>').join(''):'<p class="bnote-meta">No comments yet</p>';}catch(e){const el=document.getElementById('bn-comments');if(el)el.textContent='Comments could not load. Refresh to retry.';}finally{noteCommentsLoading[id]=false;}}
+async function addBenchComment(event,id){event.preventDefault();const input=document.getElementById('bn-comment'),button=document.getElementById('bn-comment-send'),body=input.value.trim();if(!body||button.disabled)return;button.disabled=true;try{const rows=await notesRequest('bench_note_comments','POST',{note_id:id,body});if(!rows?.length)throw new Error('Comment was not saved.');input.value='';await loadBenchComments(id);notesStatus('Comment added');}catch(e){notesStatus(e.message);}finally{button.disabled=false;}}
+const notesBaseGo=go;
+go=function(page,id){if(VIEW.page==='note'&&(page!=='note'||id!==VIEW.id)&&(notesBusy||notesDirty)){if(notesBusy){notesStatus('Wait for the current save or upload to finish.');return;}if(!confirm('Leave without saving changes?'))return;notesDirty=false;}return notesBaseGo(page,id);};
+const notesBaseRender=render;
+render=function(){notesBaseRender();if(taskSession()&&!notesReady&&!notesLoading&&!notesError)loadSharedNotes();if(VIEW.page==='note'&&taskSession()){loadBenchComments(VIEW.id);showBenchMedia(VIEW.id);}};
+const notesBaseLogout=benchLogout;
+benchLogout=function(){notesEpoch++;notesReady=false;notesDirty=false;notesError='';S.notes=[];noteComments={};noteMedia={};notesBaseLogout();};
+window.addEventListener('beforeunload',e=>{if(notesDirty||notesBusy){e.preventDefault();e.returnValue='';}});
+setInterval(async()=>{if(!document.hidden&&VIEW.page==='note'&&taskSession()){try{if(!await notesRequest('rpc/bench_tasks_member','POST',{})){sessionStorage.removeItem(TASK_SESSION_KEY);S.notes=[];notesReady=false;notesDirty=false;render();return;}loadBenchComments(VIEW.id);}catch(e){}}},8000);
+setInterval(()=>{if(!document.hidden&&VIEW.page==='note'&&taskSession())showBenchMedia(VIEW.id);},600000);
+render();
+</script>
+
 </body>
 </html>
