@@ -493,7 +493,8 @@ function fmtWhen(ts){if(!ts)return"";const d=new Date(ts);return d.toLocaleDateS
 function viewList(kind){
   const label=kind=="note"?"Notes":"Documents";
   const arr=S[kind=="note"?"notes":"docs"];
-  const rows=arr.map(x=>'<div class="lrow" role="button" tabindex="0" onclick="go(\''+kind+'\',\''+x.id+'\')"><div class="t">'+esc(x.title||"Untitled")+"</div><div class='m'>"+esc(spaceName(x.space))+" · "+fmtWhen(x.updated)+'</div><button class="x" onclick="event.stopPropagation();delItem(\''+kind+'\',\''+x.id+'\')">✕</button></div>').join("");
+  const course=kind=="doc"?'<a class="lrow" href="https://drive.google.com/file/d/1igHZs5nJagRTJtDKpp_fFn0JOEa5r8LV/view" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none"><div class="t">CREDITLUNA The Family Credit Play</div><div class="m">Mini course PDF · 7 pages</div></a>':"";
+  const rows=course+arr.map(x=>'<div class="lrow" role="button" tabindex="0" onclick="go(\''+kind+'\',\''+x.id+'\')"><div class="t">'+esc(x.title||"Untitled")+"</div><div class='m'>"+esc(spaceName(x.space))+" · "+fmtWhen(x.updated)+'</div><button class="x" onclick="event.stopPropagation();delItem(\''+kind+'\',\''+x.id+'\')">✕</button></div>').join("");
   return '<div class="viewhead"><h2>'+label+'</h2><button class="btn" onclick="newItem(\''+kind+'\',null)">+ New '+label.slice(0,-1)+"</button>"+(kind=="doc"?'<button class="btn" onclick="pickEOD()">⤒ Upload EOD PDF</button>':"")+"</div>"
    +(rows?'<div class="listcard">'+rows+"</div>":'<div class="listcard"><div class="empty">Nothing here yet. Hit the button above.</div></div>')+(kind=="doc"?'<input type="file" id="eodfile" accept="application/pdf,.pdf" style="display:none" onchange="uploadEOD(this)"><div class="phead" style="margin-top:18px"><div class="t">EOD Reports</div></div><div class="listcard" id="eodlist"><div class="empty">Loading…</div></div>':"");
 }
@@ -729,6 +730,7 @@ var DOC_TAB="docs";var SOP_FILTER="All";var SOPS=[];var SOP_OPEN=null;var SOP_ED
 var SOP_TAGS=["All","Administrative","Marketing","Finance","Content","Tech Setup","Operations"];
 function setDocTab(t){DOC_TAB=t;SOP_OPEN=null;SOP_EDIT=null;render();}
 function viewDocsHub(){
+  if(!taskSession())return '<div class="viewhead"><h2>Documents</h2></div><div class="listcard"><div class="empty">Sign in to browse team documents.</div></div><button class="btn" onclick="go(&quot;chat&quot;)">Member sign in</button>';
   const tabs=[["docs","My Docs"],["sops","SOPs"],["brand","Branding"]];
   const inner=DOC_TAB=="sops"?viewSOPs():(DOC_TAB=="brand"?viewBrand():viewList("doc"));
   const html='<div class="doctabs">'+tabs.map(t=>'<button class="dtab'+(DOC_TAB==t[0]?" on":"")+'" onclick="setDocTab(\''+t[0]+'\')">'+t[1]+"</button>").join("")+"</div>"+inner;
