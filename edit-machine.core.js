@@ -6,22 +6,49 @@ const log = s => { $('logs').textContent = ($('logs').textContent + '\n' + s).sl
 function fmt(s){ s = Math.max(0, s); return Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'); }
 function safeName(v){ return String(v).replace(/[<>:"/\\|?*\x00-\x1f]/g, '-').replace(/[. ]+$/g, '').slice(0, 80) || '30 for 30'; }
 function lock(on){ busy = on; ['source','read','check','cut','font','res','beatSize','pauseCut','keepPause','popWords','hDay','hSeries','hTitle'].forEach(id => $(id).disabled = on); $('cancel').disabled = !on; if(!on) $('cut').disabled = !words.length; }
-async function blobURL(url, type){ const r = await fetch(url); if(!r.ok) throw Error('CDN returned ' + r.status); const u = URL.createObjectURL(new Blob([await r.arrayBuffer()], {type})); urls.push(u); return u; }
+// Pin and verify the binary before handing it to Emscripten. A 200 HTML/error
+// response or a poisoned CDN cache must never become an opaque Safari CompileError.
+const ENGINE_WASM_SHA256 = '2390efa7fb66e7e42dbae15427571a5ffc96b829480904c30f471f0a78967f61';
+async function blobURL(url, type){
+  const candidates = [url];
+  if(url.startsWith('https://cdn.jsdelivr.net/npm/')) candidates.push(url.replace('https://cdn.jsdelivr.net/npm/', 'https://unpkg.com/'));
+  const failures = [];
+  for(const candidate of candidates){
+    try {
+      const r = await fetch(candidate, {cache: 'no-store'});
+      if(!r.ok) throw Error('HTTP ' + r.status);
+      const bytes = await r.arrayBuffer();
+      if(type === 'application/wasm'){
+        const magic = new Uint8Array(bytes, 0, Math.min(bytes.byteLength, 8));
+        if(magic.length !== 8 || ![0,97,115,109,1,0,0,0].every((v,i) => magic[i] === v)) throw Error('not a WebAssembly binary (invalid header)');
+        const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), b => b.toString(16).padStart(2,'0')).join('');
+        if(hash !== ENGINE_WASM_SHA256) throw Error('WebAssembly download is incomplete or changed (checksum mismatch)');
+        log('Verified ffmpeg-core.wasm: ' + bytes.byteLength + ' bytes, SHA-256 ' + hash);
+      } else if(type === 'text/javascript'){
+        const text = new TextDecoder().decode(bytes);
+        if(!bytes.byteLength || /^\s*</.test(text)) throw Error('not a JavaScript engine asset');
+      }
+      const u = URL.createObjectURL(new Blob([bytes], {type})); urls.push(u); return u;
+    } catch(e){ failures.push(candidate + ': ' + (e.message || e)); log('Engine asset retry: ' + failures[failures.length - 1]); }
+  }
+  throw Error('Could not download a verified engine asset. Check the connection or CDN blocker, then try again.\n' + failures.join('\n'));
+}
 async function initEngine(){
   if(engine) return engine; if(loading) return loading;
   loading = (async () => {
-    state('Loading the video engine (about 32 MB)…');
+    state('Loading and verifying the video engine (about 32 MB)…');
     if(!window.FFmpegWASM) throw Error('Engine script unavailable. Check your connection or CDN blocker.');
     const f = new FFmpegWASM.FFmpeg();
     f.on('log', ({message}) => log(message));
     const base = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/esm';
-    const [worker, core, wasm] = await Promise.all([
-      blobURL('https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/umd/814.ffmpeg.js','text/javascript'),
-      blobURL(base + '/ffmpeg-core.js','text/javascript'),
-      blobURL(base + '/ffmpeg-core.wasm','application/wasm')]);
-    await f.load({classWorkerURL: worker, coreURL: core, wasmURL: wasm});
-    engine = f; state('Video engine ready.');
-    return f;
+    try {
+      const [worker, core, wasm] = await Promise.all([
+        blobURL('https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/umd/814.ffmpeg.js','text/javascript'),
+        blobURL(base + '/ffmpeg-core.js','text/javascript'),
+        blobURL(base + '/ffmpeg-core.wasm','application/wasm')]);
+      await f.load({classWorkerURL: worker, coreURL: core, wasmURL: wasm});
+      engine = f; state('Video engine ready.'); return f;
+    } catch(e){ f.terminate(); throw e; }
   })().catch(e => { loading = null; throw e; });
   return loading;
 }
