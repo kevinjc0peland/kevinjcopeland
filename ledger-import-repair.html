@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, noarchive">
+<title>Ledger import repair</title>
+<style>
+:root{color-scheme:light}
+body{margin:0;background:#f6f3ec;color:#1b2a4a;font:16px/1.55 Arial,Helvetica,sans-serif}
+main{max-width:640px;margin:0 auto;padding:28px 20px 48px}
+h1{font-family:Georgia,"Times New Roman",serif;font-size:24px;margin:0 0 6px}
+p.sub{margin:0 0 20px;color:#5a6b85}
+.card{background:#fff;border:1px solid #e3ddcf;border-radius:12px;padding:18px;margin:0 0 14px}
+button{background:#1b2a4a;color:#fff;border:0;border-radius:8px;padding:10px 18px;font:600 15px Arial,Helvetica,sans-serif;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+input{width:100%;box-sizing:border-box;padding:9px 10px;border:1px solid #c9c2b2;border-radius:8px;font:15px Arial,Helvetica,sans-serif;margin:0 0 10px}
+label{font-size:13px;color:#5a6b85;display:block;margin:0 0 4px}
+#log{background:#0f1b33;color:#cfd8ea;font:12px/1.5 Menlo,Consolas,monospace;border-radius:8px;padding:12px;white-space:pre-wrap;word-break:break-word;max-height:280px;overflow:auto;margin:0}
+#msg,#signerr{margin:10px 0 0;color:#5a6b85}
+#signerr{color:#8a2b1f}
+</style>
+</head>
+<body>
+<main>
+<h1>Ledger import repair</h1>
+<p class="sub">One-time helper. Moves the gig jobs and expenses saved on THIS browser into the bench member storage. Entries already in the cloud are skipped, nothing is deleted, and local originals stay put.</p>
+<div class="card" id="signincard" hidden>
+<label for="member">Member name or email</label>
+<input id="member" placeholder="e.g. @kevin" autocomplete="off">
+<label for="pass">Passcode</label>
+<input id="pass" type="password" autocomplete="off">
+<button id="signin">Sign in</button>
+<p id="signerr"></p>
+</div>
+<div class="card" id="runcard" hidden>
+<p id="who" style="margin:0 0 12px"></p>
+<button id="run">Run import</button>
+<p id="msg"></p>
+</div>
+<div class="card" id="logcard" hidden><pre id="log"></pre></div>
+</main>
+<script>
+"use strict";
+var SUPA="https://mtvapxuylawvqzwkubda.supabase.co/rest/v1";
+var KEY="sb_publishable_gpkA0I_0s2iIfqbOQuq1yg_GIAWlUgS";
+var el=function(id){return document.getElementById(id);};
+var member=null;
+
+function log(line){el("logcard").hidden=false;el("log").textContent+=line+"\n";}
+async function req(path,opts){opts=opts||{};opts.headers=Object.assign({"apikey":KEY,"Authorization":"Bearer "+KEY,"Content-Type":"application/json"},opts.headers||{});var r=await fetch(SUPA+path,opts);if(!r.ok){var t=await r.text().catch(function(){return "";});throw new Error("HTTP "+r.status+" "+t.slice(0,200));}var b=await r.text();return b?JSON.parse(b):null;}
+function sha256(t){return crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)).then(function(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return ("0"+x.toString(16)).slice(-2);}).join("");});}
+function session(){try{var u=JSON.parse(localStorage.getItem("bench_member"));return (u&&u.name)?u.name:null;}catch(e){return null;}}
+function legacyRows(dbName,store){return new Promise(function(res){var rq=indexedDB.open(dbName,1);rq.onerror=function(){res([]);};rq.onupgradeneeded=function(ev){var db=ev.target.result;if(!db.objectStoreNames.contains(store)){db.createObjectStore(store,{keyPath:"id",autoIncrement:true});}};rq.onsuccess=function(){var db=rq.result;try{var tx=db.transaction(store,"readonly");var g=tx.objectStore(store).getAll();g.onsuccess=function(){res(g.result||[]);};g.onerror=function(){res([]);};}catch(e){res([]);}};});}
+
+async function signIn(){el("signerr").textContent="";var raw=el("member").value.trim();var pass=el("pass").value;if(!raw||!pass){el("signerr").textContent="Enter your member name and passcode.";return;}var col=raw[0]==="@"?"name":(raw.indexOf("@")>=0?"email":"name");try{var hit=await req("/bench_members?select=name,pass&"+col+"=eq."+encodeURIComponent(raw)+"&limit=1");if(!hit||!hit.length){el("signerr").textContent="No bench member matches that. Try again.";return;}var ok=await sha256(hit[0].name+"|"+pass);if(ok!==hit[0].pass){el("signerr").textContent="That passcode does not match. Try again.";return;}member=hit[0].name;showRun();}catch(e){el("signerr").textContent="Sign-in check failed: "+e.message;}}
+function showRun(){el("signincard").hidden=true;el("runcard").hidden=false;el("who").textContent="Importing as "+member+".";}
+
+async function run(){var btn=el("run");btn.disabled=true;el("msg").textContent="Working...";try{
+var jobs=await legacyRows("kcllc_gig_ledger","entries");
+var expenses=await legacyRows("kcllc_expenses","expenses");
+log("Local on this browser: "+jobs.length+" job rows, "+expenses.length+" expense rows.");
+if(!jobs.length&&!expenses.length){el("msg").textContent="No local ledger rows found on this browser. If your history lives on a different device, open this page there.";btn.disabled=false;return;}
+var cloudJobs=await req("/bench_ledger_entries?select=id&member=eq."+encodeURIComponent(member)+"&kind=eq.job&limit=2000");
+var cloudExp=await req("/bench_ledger_entries?select=id&member=eq."+encodeURIComponent(member)+"&kind=eq.expense&limit=2000");
+log("Cloud before: "+cloudJobs.length+" jobs, "+cloudExp.length+" expenses.");
+var done=0,bad=0,badMsg="";
+var pairs=[["job",jobs],["expense",expenses]];
+for(var p=0;p<pairs.length;p++){var kind=pairs[p][0],rows=pairs[p][1];
+ for(var i=0;i<rows.length;i++){var e=rows[i];
+  try{await req("/bench_ledger_entries?on_conflict=member,kind,id",{method:"POST",headers:{"Prefer":"resolution=ignore-duplicates,return=minimal"},body:JSON.stringify({member:member,kind:kind,id:e.id,entry:e})});done++;}
+  catch(err){bad++;if(!badMsg)badMsg=String(err&&err.message||err);}}}
+var jobsAfter=await req("/bench_ledger_entries?select=id&member=eq."+encodeURIComponent(member)+"&kind=eq.job&limit=2000");
+var expAfter=await req("/bench_ledger_entries?select=id&member=eq."+encodeURIComponent(member)+"&kind=eq.expense&limit=2000");
+log("Cloud after: "+jobsAfter.length+" jobs, "+expAfter.length+" expenses.");
+if(bad){el("msg").textContent=done+" rows moved, "+bad+" would not go. Tap Run import again; it skips what already landed.";log("First error: "+badMsg);btn.disabled=false;}
+else{localStorage.setItem("bench_ledger_import_v1",member);el("msg").textContent="Done. Every local row is now in the cloud. Nothing was deleted.";log("Import complete: "+done+" rows handled.");}
+}catch(e){el("msg").textContent="Import failed: "+e.message;btn.disabled=false;}}
+
+el("signin").addEventListener("click",signIn);
+el("run").addEventListener("click",run);
+member=session();
+if(member){showRun();}else{el("signincard").hidden=false;}
+</script>
+</body>
+</html>
