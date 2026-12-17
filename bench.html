@@ -870,7 +870,7 @@ async function loadProfile(){
     if(!m){box.innerHTML='<div class="empty">Could not find your member row. Try signing in again.</div>';return;}
     const initial=(m.name.replace(/^@/,"")[0]||"?").toUpperCase();
     const since=m.created_at?new Date(m.created_at).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}):"\u2014";
-    box.innerHTML='<div class="pfhead"><div class="pfava">'+esc(initial)+'</div><div><div class="pfname">'+esc(m.name)+'</div><div class="pfsub">Bench member \u00b7 since '+esc(since)+'</div></div></div>'
+    box.innerHTML='<div class="pfhead"><div class="pfava">'+benchFace(m.name)+'</div><div><div class="pfname">'+esc(m.name)+'</div><div class="pfsub">Bench member \u00b7 since '+esc(since)+'</div></div></div>'
     +'<div class="pfrow"><span class="pfl">Bench name</span><span class="pfv">'+esc(m.name)+'</span></div>'
     +'<div class="pfrow"><span class="pfl">Email on file</span><span class="pfv">'+(m.email?esc(m.email):'<span class="pfnone">None yet \u2014 ask the bench lead to add one</span>')+'</span></div>'
     +'<div class="pfsub2">This is the account you are signed into right now. Name and email come straight off the member list, so you always know which one is which.</div>';
@@ -1293,7 +1293,7 @@ render();
 <script>
 /* Private avatar broker validates the existing server-side Bench session.
    Pictures and member rows are memory-only; no service-worker/private-data cache. */
-let benchPortraitRows=[],benchPortraitSession='',benchPortraitTime=0,benchPortraitLoading=false,benchPortraitBusy=false,benchPortraitEpoch=0,benchPortraitError='';
+let benchPortraitRows=[],benchPortraitSession='',benchPortraitTime=0,benchPortraitLoading=false,benchPortraitBusy=false,benchPortraitEpoch=0,benchPortraitError='',benchPortraitRetryAfter=0;
 async function benchPortraitRequest(image){
  const headers={apikey:SUPA_KEY,Authorization:'Bearer '+SUPA_KEY,'x-bench-task-session':taskSession()||''};
  if(image)headers['Content-Type']='image/jpeg';
@@ -1302,8 +1302,8 @@ async function benchPortraitRequest(image){
 }
 function benchPortraitPaint(){
  const active=!!taskSession();const u=benchUser();
- const top=document.getElementById('avatar');if(top){top.innerHTML=active&&u?benchFace(u.name):'K';top.title=active&&u?u.name+' · Your profile':'Your profile';top.setAttribute('aria-label',top.title);}
- document.querySelectorAll('[data-bench-face]').forEach(el=>{el.dataset.benchPainted='yes';const name=el.dataset.benchFace;const normalized=String(name).replace(/^@/,'').toLowerCase();const matches=benchPortraitRows.filter(m=>m.name.replace(/^@/,'').toLowerCase()===normalized);const row=active&&(benchPortraitRows.find(m=>m.name===name)||(matches.length===1?matches[0]:null));const image=row&&row.image;const initial=(name.replace(/^@/,'')[0]||'?').toUpperCase();if(image){if(el.firstElementChild?.getAttribute('src')!==image){el.innerHTML='';const img=document.createElement('img');img.alt='';img.referrerPolicy='no-referrer';img.src=image;img.onerror=()=>{el.textContent=initial;};el.append(img);}}else if(el.textContent!==initial||el.firstElementChild)el.textContent=initial;});
+ const top=document.getElementById('avatar');if(top){const face=top.querySelector('[data-bench-face]');if(active&&u){if(!face||face.dataset.benchFace!==u.name)top.innerHTML=benchFace(u.name);}else if(top.innerHTML!=='K')top.textContent='K';top.title=active&&u?u.name+' · Your profile':'Your profile';top.setAttribute('aria-label',top.title);}
+ document.querySelectorAll('[data-bench-face]').forEach(el=>{el.dataset.benchPainted='yes';const name=el.dataset.benchFace;const normalized=String(name).replace(/^@/,'').toLowerCase();const matches=benchPortraitRows.filter(m=>m.name.replace(/^@/,'').toLowerCase()===normalized);const row=active&&(benchPortraitRows.find(m=>m.name===name)||(matches.length===1?matches[0]:null));const image=row&&row.image;const initial=(name.replace(/^@/,'')[0]||'?').toUpperCase();if(image){if(el.firstElementChild?.getAttribute('src')!==image){el.innerHTML='';const img=document.createElement('img');img.alt='';img.referrerPolicy='no-referrer';img.src=image;img.onerror=()=>{if(!el.isConnected||img.parentElement!==el)return;el.textContent=initial;/* A sleeping tab can outlive its ten-minute signed URL. Recover once, not on every broken image. */if(taskSession()&&Date.now()>=benchPortraitRetryAfter){benchPortraitRetryAfter=Date.now()+60000;benchPortraitTime=0;setTimeout(()=>benchPortraitLoad(true),0);}};el.append(img);}}else if(el.textContent!==initial||el.firstElementChild)el.textContent=initial;});
  const roster=document.getElementById('bench-member-roster');if(roster){
  const state=benchPortraitRows.map(m=>m.name+':'+!!m.image).join('|');
  if(roster.dataset.state!==state){roster.dataset.state=state;roster.innerHTML=benchPortraitRows.map(m=>'<div class="bench-member-card">'+benchFace(m.name)+'<div><strong>'+esc(m.name)+'</strong>'+(!m.image?'<p class="pfsub">No avatar yet</p>':'')+'</div></div>').join('');benchPortraitPaint();}
@@ -1320,7 +1320,7 @@ async function benchPortraitLoad(force=false){
 }
 const benchPortraitRenderBase=render;render=function(){benchPortraitRenderBase();benchPortraitPaint();benchPortraitLoad();};
 const benchPortraitProfileBase=loadProfile;loadProfile=async function(){await benchPortraitProfileBase();const box=document.getElementById('profilebox');if(!box||!benchUser())return;
- const face=box.querySelector('.pfava');if(face)face.innerHTML=benchFace(benchUser().name);
+ const face=box.querySelector('.pfava');if(face&&!face.querySelector('[data-bench-face]'))face.innerHTML=benchFace(benchUser().name);
  if(!taskSession()){box.insertAdjacentHTML('beforeend','<p class="pfsub2">Sign in to Team Chat again to connect private profile pictures.</p>');return;}
  box.insertAdjacentHTML('beforeend','<section class="bench-avatar-controls"><label for="bench-avatar-file"><strong>Replace your profile picture</strong></label><input id="bench-avatar-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onchange="benchPortraitUpload(this)"><p>Only your own picture changes. Your image is cropped square and resized to 512 × 512 on this device before upload. Choose JPEG, PNG, WebP or GIF (first frame), under 50 MB.</p><p id="bench-upload-status" role="status" aria-live="polite"></p></section><section aria-labelledby="bench-member-title"><h3 id="bench-member-title">Bench members</h3><p id="bench-portrait-status" class="pfsub2" role="status"></p><button class="btn ghost" type="button" onclick="benchPortraitLoad(true)">Refresh pictures</button><div id="bench-member-roster" class="bench-member-grid"></div></section>');
  benchPortraitPaint();benchPortraitLoad();};
@@ -1343,6 +1343,8 @@ const benchPortraitLogoutBase=benchLogout;benchLogout=function(){if(benchPortrai
 setInterval(()=>{if(!document.hidden&&taskSession())benchPortraitLoad();},60000);
 window.addEventListener('pagehide',()=>{benchPortraitEpoch++;benchPortraitRows=[];benchPortraitSession='';document.querySelectorAll('[data-bench-face] img').forEach(i=>i.remove());});
 window.addEventListener('pageshow',()=>{benchPortraitPaint();benchPortraitLoad(true);});
+window.addEventListener('focus',()=>benchPortraitLoad());
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)benchPortraitLoad();});
 
 const benchPortraitObserver=new MutationObserver(changes=>{if(changes.some(change=>Array.from(change.addedNodes).some(node=>node.nodeType===1&&((node.matches('[data-bench-face]')&&!node.hasAttribute('data-bench-painted'))||node.querySelector('[data-bench-face]:not([data-bench-painted])')))))benchPortraitPaint();});
 benchPortraitObserver.observe(document.getElementById('app')||document.body,{childList:true,subtree:true});
