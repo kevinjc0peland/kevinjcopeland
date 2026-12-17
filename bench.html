@@ -291,7 +291,7 @@ table.db{width:100%;border-collapse:collapse}
 const SUPA_URL="https://mtvapxuylawvqzwkubda.supabase.co";
 const SUPA_KEY="sb_publishable_gpkA0I_0s2iIfqbOQuq1yg_GIAWlUgS";
 let CHAT_TIMER=null;
-function benchUser(){try{return JSON.parse(localStorage.getItem("bench_member")||"null");}catch(e){return null;}}
+function benchUser(){try{const u=JSON.parse(localStorage.getItem("bench_member")||"null");const handles={aria:"@aria",Frenchie:"@frenchie",Professor:"@professor",nyx:"@nyx",rook:"@rook",Fo:"@og.fo",ace:"@ace",Joan:"@joan"};if(u&&handles[u.name]){u.name=handles[u.name];localStorage.setItem("bench_member",JSON.stringify(u));}return u;}catch(e){return null;}}
 async function shaHex(s){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,"0")).join("");}
 function sb(path){return fetch(SUPA_URL+"/rest/v1/"+path,{headers:{apikey:SUPA_KEY,Authorization:"Bearer "+SUPA_KEY,"Content-Type":"application/json",Accept:"application/json"}});}
 function viewGate(){const u=benchUser();return u?viewChat(u):
@@ -333,10 +333,10 @@ async function benchLogin(){
    const el=await er.json();
    if(el.length)name=el[0].name;
   }
-  const r=await sb("bench_members?select=name,pass&name=eq."+encodeURIComponent(name));
+  const r=await sb("bench_members?select=name,pass,login_hash_name&name=eq."+encodeURIComponent(name));
   const list=await r.json();
   if(!list.length){gateMsg("No member with that name yet. Create a member first.");return;}
-  const h=await shaHex(name+"|"+pass);
+  const h=await shaHex((list[0].login_hash_name||name)+"|"+pass);
   if(h!==list[0].pass){gateMsg("Wrong passcode. Try again.");return;}
   await taskSignIn(name,pass);
   localStorage.setItem("bench_member",JSON.stringify({name:name}));render();
