@@ -4,6 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>The Bench · KJC</title>
+<link rel="manifest" href="bench.webmanifest">
+<meta name="theme-color" content="#1B2A4A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="THE BENCH">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/bench/bench-apple-touch-icon.png">
+<script>function benchFace(name){name=String(name||'');return '<span class="bench-face" data-bench-face="'+esc(name)+'" aria-hidden="true">'+esc((name.replace(/^@/,'')[0]||'?').toUpperCase())+'</span>';}</script>
+
 <style>
 :root{
   --red:#e5484d; --red-soft:#fdecec; --purple-soft:#f1e8fd; --purple:#8b5cf6;
@@ -166,6 +174,12 @@ table.db{width:100%;border-collapse:collapse}
   h1.hero{font-size:22px}
 }
 .bench-tools{font-family:Arial,Helvetica,sans-serif;color:#1B2A4A}.bench-tools h1,.bench-tools h2{font-family:Georgia,"Times New Roman",serif;font-weight:700}.bench-tools .sub{color:#2875A5}.tools-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}.tool-card{background:#FAFCFF;border:1px solid #E5EFF4;border-top:3px solid #4B9CD3;border-radius:14px;padding:16px}.tool-card h2{font-size:17px;margin:0 0 8px}.tool-card a{color:#2875A5;text-decoration:underline;text-underline-offset:3px}.tool-card a:hover,.tool-card a:focus{color:#226E9E}.tool-card p,.tools-missing p{line-height:1.5;margin:0}.tools-missing{background:#E5EFF4;border-radius:14px;padding:16px;margin-top:16px}.tools-missing h2{font-size:17px;margin:0 0 8px}
+
+/* Private member portraits: fixed-size, layout-safe house styling. */
+.bench-face{display:inline-flex;width:28px;height:28px;min-width:28px;border-radius:50%;overflow:hidden;align-items:center;justify-content:center;background:#d7e8f2;color:#1b2a4a;font-weight:700;vertical-align:middle;flex:none;border:1px solid #e7e3d8;line-height:1;font-size:12px;margin-right:6px}
+.bench-face img{display:block;width:100%;height:100%;object-fit:cover}
+.avatar>.bench-face,.cavatar>.bench-face,.pfava>.bench-face{width:100%;height:100%;margin:0;font-size:inherit}
+.bench-member-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:12px}.bench-member-card{display:flex;align-items:center;min-width:0;padding:10px;background:#fff;border:1px solid var(--line);border-radius:12px}.bench-member-card .bench-face{width:42px;height:42px;min-width:42px}.bench-member-card strong{overflow-wrap:anywhere}.bench-avatar-controls{margin:16px 0;padding:14px;border:1px solid var(--line);border-radius:12px}.bench-avatar-controls input{display:block;max-width:100%;margin:10px 0}.bench-avatar-controls p{line-height:1.5;color:var(--muted)}
 </style>
 <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22The%20Bench%20%C2%B7%20KJC%22%2C%22short_name%22%3A%22The%20Bench%22%2C%22start_url%22%3A%22%2Fbench.html%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23F7F4EC%22%2C%22theme_color%22%3A%22%231B2A4A%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fpng%3Bbase64%2CiVBORw0KGgoAAAANSUhEUgAAAMAAAADACAIAAADdvvtQAAADf0lEQVR4nO3dwXHTYBCGYYdxF1w5UQBFpIgURznUQDEcMpMLTCzpk%2F7dNc9zj6xZv145oIlevn5%2FvcFRX6pPgNkERERARAREREBEBEREQEQERERARAREREBEBEREQEQERERARAREREBEBEREQEQERERARAREREBEBEREQEQERERARAREREBEBETkXn0Cj%2F3%2B9bP6FCp9%2B%2FFWfQqfeen594H%2B82j%2BqWdJ7QKSzkOtSmoUkHS269NQl4DUc0CHjFr8FqaeYzrMrXgDdRjBdLV7qHIDqecUtWNscQkjVNhQWUDWz7mq5lkTkHquUDLVgoDUc531s%2FUdiMjqgKyfqy2esA1EZGlA1s8aK%2BdsAxEREBEBEVkXkC9AKy2btg1EREBEBEREQEQERERARAREREBEBEREQEQERERARAREREBEBEREQEQERERARAREREBEBEREQEQERERARAREREBEBEREQEQERERARAREREBEBEREQEQERERARAREREBE7tUncNzfzwo98W%2Fbzj34YuseunvpG3DiC809%2BK7XOsu8S9jDuSSDm3vwKsMC2jjiY%2B%2FE3IMXmhTQruHufSfmHrzWpIBoaExABz6X239k7sHLjQmIngREREBEBEREQETGBHTgn%2Fm3%2F8jcg5cbExA9TQpo1%2Bdy74d47sFrTQrotnm4x96DuQcvNCyg24YRJ%2B%2FB3INXGXk%2F0Lu593ytuaFszf%2BHDA6Iz7mhjAEERERARAREREBEBEREQEQERERARAREREBEBEREQEQERERARAREREBEBEREQEQERERARAREREBEBEREQEQERERARAREREBEBEREQEQERERARAREREBE1gU06BlYT2DZtG0gIgIisjQgV7E1Vs7ZBiIiICKrA3IVu9riCRdsIA1dZ%2F1sXcKI1ARkCV2hZKplG0hD56qaZ%2BUlTENnKZxk8XcgDeVqZ1j%2FJVpDifLp1Qd0azCFoTrMbd0jLx%2FyTMztOqTz7l742oo5pk89t9qA2KVVNx8E1F3Pbj48VUDNZ%2F2UniQg6VRp8Wt8SD2FZm8g6ZQbvIHU08HIDSSdPoYFJJ1uJl3C1NPQjA0knba6BySd5lpfwtTTX9MNJJ0pOm4g9QzSawNJZ5wuAUlnqBaXMPXMVbyBpDNdo5vqmajFJYy5BEREQEQERERARAREREBEBEREQEQERERARARE5A96Cs6LHevCbAAAAABJRU5ErkJggg%3D%3D%22%2C%22sizes%22%3A%22192x192%22%2C%22type%22%3A%22image%2Fpng%22%7D%2C%7B%22src%22%3A%22data%3Aimage%2Fpng%3Bbase64%2CiVBORw0KGgoAAAANSUhEUgAAAgAAAAIACAIAAAB7GkOtAAALtklEQVR4nO3czY0USxpA0eoRXrBlhQEYgREYhznYgDGzmCek6VdU109mRmTcc7ZIVEYT8d2KBPH2%2Bev3CwA9%2Fxn9AACMIQAAUQIAECUAAFECABAlAABRAgAQJQAAUQIAECUAAFECABAlAABRAgAQJQAAUQIAECUAAFECABAlAABRAgAQJQAAUQIAECUAAFECABAlAABRAgAQJQAAUQIAECUAAFECABAlAABRAgAQJQAAUQIAECUAAFECABAlAABRAgAQJQAAUQIAECUAAFECABAlAABRAgAQJQAAUQIAECUAAFECABAlAABRAgAQJQAAUQIAECUAAFECABAlAABRAgAQJQAAUQIAECUAAFECABAlAABRAgAQJQAAUQIAECUAAFECABAlAABRAgAQJQAAUQIAECUAAFECABAlAABRAgAQJQAAUQIAECUAAFECABAlAABRAgAQJQAAUQIAECUAAFGfRj8Az%2Fj96%2BfoR4D3vnz7MfoReMzb56%2FfRz8DHzDuOSlJmJwATMrQZyVKMCcBmIu5z%2FLEYB4CMAujnxQZmIEADGbuE6cEAwnAMEY%2F%2FCEDQwjAAEY%2FXCUDBxOAQxn9cJsGHEkAjmP6w51k4BgCcASjHx6lAQcQgN2Z%2FvA0GdiV%2FwxuX6Y%2FvMIJ2pUbwF5sXNiQq8Ae3AB2YfrDtpypPQjA9uxU2IOTtTkB2Jg9CvtxvrYlAFuyO2FvTtmGBGAz9iUcw1nbigBsw46EIzlxmxCADdiLcDzn7nUC8Cq7EEZx%2Bl4kAC%2Bx%2F2AsZ%2FAVAvA8Ow9m4CQ%2BTQAAogTgSb50wDycx%2BcIwDPsNpiNU%2FkEAXiYfQZzcjYfJQAAUQLwGF8xYGZO6EME4AH2FrASAQCW4ova%2FQTgXnYVnIXTeicBAIgSgLv4QgHn4szeQwAAogTgY75KwBk5uR8SAIAoAQCIEoAPuEXCeTm%2FtwkAQJQA3OLrA5ydU3yDAABECQBAlAD8lZsjrMFZ%2FhsBAIgSAIAoAQCIEoDrvDSElTjRVwkAQJQAAEQJAECUAABECQBAlABc4R8MwHqc638TAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAqE%2BjH4CRvnz78bdf%2Bv3r55FPcpgbS74kV73qkrnH2%2Bev30c%2Fw3TWPhK3J%2BBVC%2FxAHl11cMmXJVZ92xM%2Fk7UJwBWrHoMXd%2F8ZfyyvH%2Fjgqs%2B45DsJwDsCcMV6B2DDfX%2BiH85Wqw4u%2BXKqVd9PAN7xl8Dr23bTn%2BIIffn2Y8Pn3PZ320%2FwD5oXCcDi9jjGk4%2BGnR4vuOrJl8zrvAK6Yo3L7wGnd8If1N6rDi75MuWqnyNp77gBrOmYjT7bcTrgeYJLPuxTOJ4AsIjDhpRpyDIEYEFHTqhJpuHBjxFc9SRLZlsCsJrjD%2Brw0TDkAYKrHr5kNicASxl1RAeOBh9d%2BFx2IgAAUQKwjrHfzryHWftDJ%2Fl0tiUAAFECsIgZvpf5pzjrfdy0z8AmBAAgSgAAogQAIEoAVjDPO9nm%2F8cQXPU8T8IrBAAgSgAAogQAIEoAAKIEACBKAACiBAAgSgAAogRgBb9%2F%2FRz9CP847EnmWfIluep5noRXCABAlAAARAkAQJQALGKGd7IHP8MMS74kVz3DM7AJAQCIEoB1jP1eNuTTh38VDa56%2BM%2BcDQkAQJQALGXUt7OB3wp9dOFz2YkArOb4Izp8KATfwwx5gOFLZnMCsKAjD%2BokQyH4T3EuyT9otiUALCL4%2FzHAiwRgTccMqdlG4QHPE1zyYZ%2FC8d4%2Bf%2F0%2B%2Bhmms9J2%2F%2FLtxx6%2F7cw%2Fop2WfEmueuYlP2G%2FvXFSbgCL2%2BMATz4Udnq84KonXzKvE4D1bXuMTzEUfv%2F6ueFzbvu77Sf4B82LvAK6YtWt%2F%2BL994w%2Fltev%2FMFVn3HJd%2FIK6B0BuGLhA3B56gws8AN5dNXBJV%2BWWPVtAvCOAFyx%2FDH448Z5WPWHcHsEBFe96pKvEoB3BOCK1JGADgF4x18CA0QJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJwBVfvv0Y%2FQjAxpzrfxMAgCgBAIgSAIAoAQCIEgBgff4G%2BCoBuM52AZYnAABRAgAQJQB%2F5S0QrMFZ%2FhsBAIgSAIAoAQBW5v3PDQJwi60DLEwAAKIE4AMuAXBezu9tAgAQJQDAmnz9%2F5AAfMw2ApYkAABRAnAXlwA4F2f2HgIArMb0v5MA3MuWAhYjAA%2FQAJifc3o%2FAQCIEoDH%2BHIBM3NCHyIAD7PDYE7O5qMEACBKAJ7hiwbMxql8ggA8yW6DeTiPzxEA4NxM%2F6cJwPNsO%2BDUBOAlGgBjOYOvEIBX2X8witP3IgHYgF0Ix3PuXicA27AX4UhO3CYEYDN2JBzDWduKAGzJvoS9OWUbEoCN2Z2wH%2BdrWwKwPXsU9uBkbe7t89fvo59hTb9%2F%2FRz9CLAIo38nArAvGYAXmf778QpoX%2FYuvMIJ2pUbwBHcA%2BBRRv8BBOA4MgB3Mv2PIQBHkwG4weg%2FkgAMoAHwb0b%2F8QRgGBmAP0z%2FIT6NfoB1GOjwKHN%2FLAEABjD6ZyAAwHHM%2FakIALA7c39OAgDswtCfnwAA2zDxT0cAuIuzDevxn8HxMdMfluQGwC1GPyxMALjO6IfleQXEFaY%2FFLgB8H%2BMfugQAP5h9EONV0BcLqY%2FJLkB1Bn9kOUGkGb6Q5kbQJTRDwhAjtEP%2FI9XQC2mP%2FCHG0CF0Q%2B8IwDrM%2FqBq7wCWpzpD%2FyNG8CyjH7gNjeANZn%2BwIfcAFZj9AN3EoB1GP3AQ7wCWoTpDzzKDeD0jH7gOQJwYkY%2F8AqvgM7K9Ade5AZwPkY%2FsAk3gJMx%2FYGtuAGchtEPbEsATsDoB%2FbgFdDsTH9gJ24A8zL6gV0JwIyMfuAAXgFNx%2FQHjuEGMBGjHziSG8AsTH%2FgYG4A4xn9wBACMJLRDwzkFdAwpj8wlhvAAEY%2FMAMBOJTRD8zDK6DjmP7AVNwAjmD0AxNyA9id6Q%2FMyQ1gR0Y%2FMDMB2IXRD8zPK6Dtmf7AKbgBbMnoB07k7fPX76OfAYABvAICiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCI%2Bi9FaiFFlmy7fQAAAABJRU5ErkJggg%3D%3D%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image%2Fpng%22%7D%5D%7D">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -330,7 +344,7 @@ async function benchLogin(){
 }
 function benchLogout(){localStorage.removeItem("bench_member");render();}
 function viewChat(u){
- return '<div class="chatwrap"><div class="chathead"><div class="cavatar" onclick=\'go("profile")\' style="cursor:pointer">'+esc(u.name.slice(0,1).toUpperCase())+'</div><div style="flex:1;min-width:0"><div class="ctitle">Team Chat</div><div class="csub">one room, whole bench · signed in as '+esc(u.name)+'</div></div><button class="cout" onclick="benchLogout()">Sign out</button></div>'
+ return '<div class="chatwrap"><div class="chathead"><div class="cavatar" onclick=\'go("profile")\' style="cursor:pointer">'+benchFace(u.name)+'</div><div style="flex:1;min-width:0"><div class="ctitle">Team Chat</div><div class="csub">one room, whole bench · signed in as '+esc(u.name)+'</div></div><button class="cout" onclick="benchLogout()">Sign out</button></div>'
  +'<div id="chatlog" class="chatlog"><div class="cload">Opening the room…</div></div>'
  +'<form class="chatbar" onsubmit="return benchSend(event)"><input id="chatinput" class="cinput" placeholder="Message the bench…" autocomplete="off"><button class="csend" type="submit">Send</button></form></div>';
 }
@@ -348,7 +362,7 @@ async function loadChat(){
    const mine=m.member===u.name;
    const t=new Date(m.created_at);
    const stamp=t.toLocaleDateString([],{month:"short",day:"numeric"})+" · "+t.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
-   return '<div class="crow'+(mine?" me":"")+'"><div class="cwho">'+esc(m.member)+'</div><div class="cbubble">'+esc(m.body)+'</div><div class="cwhen">'+stamp+'</div></div>';}).join("");}
+   return '<div class="crow'+(mine?" me":"")+'"><div class="cwho">'+benchFace(m.member)+esc(m.member)+'</div><div class="cbubble">'+esc(m.body)+'</div><div class="cwhen">'+stamp+'</div></div>';}).join("");}
   log.scrollTop=log.scrollHeight;
  }catch(e){const log=document.getElementById("chatlog");if(log)log.innerHTML='<div class="cempty">Couldn\'t reach the room. Retrying…</div>';}
 }
@@ -679,7 +693,7 @@ async function loadEOD(){
       const when=new Date(d.created_at);
       const link=SUPA_URL+"/storage/v1/object/public/bench-docs/"+d.path.split("/").map(encodeURIComponent).join("/");
       const kb=d.size?Math.round(d.size/1024)+" KB":"";
-      return '<div class="lrow"><div class="t">'+esc(d.filename)+'</div><div class="m">'+esc(d.member)+" · "+when.toLocaleDateString(undefined,{month:"short",day:"numeric"})+(kb?" · "+kb:"")+'</div><button class="x" style="color:#1b2a4a" onclick="event.stopPropagation();window.open(\''+link+'\',\'_blank\')">⤓</button></div>';
+      return '<div class="lrow"><div class="t">'+esc(d.filename)+'</div><div class="m">'+benchFace(d.member)+esc(d.member)+" · "+when.toLocaleDateString(undefined,{month:"short",day:"numeric"})+(kb?" · "+kb:"")+'</div><button class="x" style="color:#1b2a4a" onclick="event.stopPropagation();window.open(\''+link+'\',\'_blank\')">⤓</button></div>';
     }).join(""):'<div class="empty">No EOD reports yet. Upload the first one.</div>';
   }catch(e){box.innerHTML='<div class="empty">Could not load reports.</div>';}
 }
@@ -759,12 +773,12 @@ function sopClose(){SOP_OPEN=null;SOP_EDIT=null;render();}
 function sopNew(){SOP_EDIT="new";render();}
 function sopEdit(id){SOP_EDIT=id;render();}
 function sopRow(s){
-  return '<div class="lrow" role="button" tabindex="0" onclick="sopOpen(\''+s.id+'\')"><div class="t">'+esc(s.title)+'</div><div class="m"><span class="chip gray">'+esc(s.tag||"General")+'</span> \u00b7 '+esc(s.member||"\u2014")+' \u00b7 '+fmtWhen(s.updated_at||s.created_at)+'</div><button class="x" onclick="event.stopPropagation();sopDel(\''+s.id+'\')">\u2715</button></div>';
+  return '<div class="lrow" role="button" tabindex="0" onclick="sopOpen(\''+s.id+'\')"><div class="t">'+esc(s.title)+'</div><div class="m"><span class="chip gray">'+esc(s.tag||"General")+'</span> \u00b7 '+benchFace(s.member)+esc(s.member||"\u2014")+' \u00b7 '+fmtWhen(s.updated_at||s.created_at)+'</div><button class="x" onclick="event.stopPropagation();sopDel(\''+s.id+'\')">\u2715</button></div>';
 }
 function sopDetail(s){
   return '<div class="crumb"><button class="link" onclick="sopClose()">\u2190 All SOPs</button></div>'
   +'<div class="sop-title">'+esc(s.title)+'</div>'
-  +'<div class="sopmeta"><span class="chip gray">'+esc(s.tag||"General")+'</span><span>by '+esc(s.member||"\u2014")+' \u00b7 updated '+fmtWhen(s.updated_at||s.created_at)+'</span><button class="link" onclick="sopCopy(\''+s.id+'\',this)">Copy text</button><button class="link" onclick="sopDownload(\''+s.id+'\')">Download .txt</button><button class="link" onclick="sopEdit(\''+s.id+'\')">Edit</button></div>'
+  +'<div class="sopmeta"><span class="chip gray">'+esc(s.tag||"General")+'</span><span>by '+benchFace(s.member)+esc(s.member||"\u2014")+' \u00b7 updated '+fmtWhen(s.updated_at||s.created_at)+'</span><button class="link" onclick="sopCopy(\''+s.id+'\',this)">Copy text</button><button class="link" onclick="sopDownload(\''+s.id+'\')">Download .txt</button><button class="link" onclick="sopEdit(\''+s.id+'\')">Edit</button></div>'
   +'<div class="sopbody">'+sopRich(s.body)+'</div>';
 }
 function sopRich(text){
@@ -1200,7 +1214,7 @@ async function uploadBenchNote(input,id,kind){const file=input.files[0];if(!file
  }catch(e){notesStatus(e.message);if(path)await noteFileRequest({action:'discard',note:id,path}).catch(()=>{});}finally{notesBusy=false;input.value='';document.querySelectorAll('.bnote-wrap input[type=file],#bn-save').forEach(e=>e.disabled=false);}
 }
 async function showBenchMedia(id){const holder=document.getElementById('bn-media');if(!holder)return;const n=S.notes.find(n=>n.id===id);if(!n?.image_path&&!n?.video_path){holder.innerHTML='';return;}try{const d=await noteFileRequest({action:'read',note:id});if(VIEW.page!=='note'||VIEW.id!==id)return;holder.replaceChildren();for(const f of d.files){if(!f.signedUrl)continue;const image=f.path===n.image_path;const el=document.createElement(image?'img':'video');el.className='bnote-media';el.src=f.signedUrl;if(image)el.alt='Note image attachment';else{el.controls=true;el.preload='metadata';el.setAttribute('aria-label','Note video attachment');el.style.width='100%';}holder.appendChild(el);}}catch(e){holder.textContent='Attachments could not load. Reopen the note to retry.';}}
-async function loadBenchComments(id){if(noteCommentsLoading[id]||!taskSession())return;noteCommentsLoading[id]=true;try{const rows=await notesRequest('bench_note_comments?note_id=eq.'+id+'&select=*&order=created_at.asc,id.asc');if(VIEW.page!=='note'||VIEW.id!==id)return;const el=document.getElementById('bn-comments');if(el)el.innerHTML=rows.length?rows.map(c=>'<div class="bnote-comment"><strong>'+esc(c.member_name)+'</strong><p>'+esc(c.body)+'</p></div>').join(''):'<p class="bnote-meta">No comments yet</p>';}catch(e){const el=document.getElementById('bn-comments');if(el)el.textContent='Comments could not load. Refresh to retry.';}finally{noteCommentsLoading[id]=false;}}
+async function loadBenchComments(id){if(noteCommentsLoading[id]||!taskSession())return;noteCommentsLoading[id]=true;try{const rows=await notesRequest('bench_note_comments?note_id=eq.'+id+'&select=*&order=created_at.asc,id.asc');if(VIEW.page!=='note'||VIEW.id!==id)return;const el=document.getElementById('bn-comments');if(el)el.innerHTML=rows.length?rows.map(c=>'<div class="bnote-comment"><strong>'+benchFace(c.member_name)+esc(c.member_name)+'</strong><p>'+esc(c.body)+'</p></div>').join(''):'<p class="bnote-meta">No comments yet</p>';}catch(e){const el=document.getElementById('bn-comments');if(el)el.textContent='Comments could not load. Refresh to retry.';}finally{noteCommentsLoading[id]=false;}}
 async function addBenchComment(event,id){event.preventDefault();const input=document.getElementById('bn-comment'),button=document.getElementById('bn-comment-send'),body=input.value.trim();if(!body||button.disabled)return;button.disabled=true;try{const rows=await notesRequest('bench_note_comments','POST',{note_id:id,body});if(!rows?.length)throw new Error('Comment was not saved.');input.value='';await loadBenchComments(id);notesStatus('Comment added');}catch(e){notesStatus(e.message);}finally{button.disabled=false;}}
 const notesBaseGo=go;
 go=function(page,id){if(VIEW.page==='note'&&(page!=='note'||id!==VIEW.id)&&(notesBusy||notesDirty)){if(notesBusy){notesStatus('Wait for the current save or upload to finish.');return;}if(!confirm('Leave without saving changes?'))return;notesDirty=false;}return notesBaseGo(page,id);};
@@ -1275,5 +1289,66 @@ window.addEventListener('beforeunload',e=>{if(brandBusy||brandDirty){e.preventDe
 setInterval(()=>{if(!document.hidden&&VIEW.page==='branding'&&taskSession()&&!brandBusy&&!brandDirty){const n=brandRows.find(x=>x.id===VIEW.id);if(n)brandMedia(n,'brand-preview');else brandRows.filter(x=>x.company===brandCompany).forEach(x=>brandMedia(x,'brand-media-'+x.id));}},600000);
 render();
 </script>
+
+<script>
+/* Private avatar broker validates the existing server-side Bench session.
+   Pictures and member rows are memory-only; no service-worker/private-data cache. */
+let benchPortraitRows=[],benchPortraitSession='',benchPortraitTime=0,benchPortraitLoading=false,benchPortraitBusy=false,benchPortraitEpoch=0,benchPortraitError='';
+async function benchPortraitRequest(image){
+ const headers={apikey:SUPA_KEY,Authorization:'Bearer '+SUPA_KEY,'x-bench-task-session':taskSession()||''};
+ if(image)headers['Content-Type']='image/jpeg';
+ const r=await fetch(SUPA_URL+'/functions/v1/bench-avatars',{method:image?'POST':'GET',headers,body:image||undefined,cache:'no-store'});
+ const data=await r.json();if(!r.ok)throw Error(data.error||'Pictures could not connect.');return data.members;
+}
+function benchPortraitPaint(){
+ const active=!!taskSession();const u=benchUser();
+ const top=document.getElementById('avatar');if(top){top.innerHTML=active&&u?benchFace(u.name):'K';top.title=active&&u?u.name+' · Your profile':'Your profile';top.setAttribute('aria-label',top.title);}
+ document.querySelectorAll('[data-bench-face]').forEach(el=>{el.dataset.benchPainted='yes';const name=el.dataset.benchFace;const normalized=String(name).replace(/^@/,'').toLowerCase();const matches=benchPortraitRows.filter(m=>m.name.replace(/^@/,'').toLowerCase()===normalized);const row=active&&(benchPortraitRows.find(m=>m.name===name)||(matches.length===1?matches[0]:null));const image=row&&row.image;const initial=(name.replace(/^@/,'')[0]||'?').toUpperCase();if(image){if(el.firstElementChild?.getAttribute('src')!==image){el.innerHTML='';const img=document.createElement('img');img.alt='';img.referrerPolicy='no-referrer';img.src=image;img.onerror=()=>{el.textContent=initial;};el.append(img);}}else if(el.textContent!==initial||el.firstElementChild)el.textContent=initial;});
+ const roster=document.getElementById('bench-member-roster');if(roster){
+ const state=benchPortraitRows.map(m=>m.name+':'+!!m.image).join('|');
+ if(roster.dataset.state!==state){roster.dataset.state=state;roster.innerHTML=benchPortraitRows.map(m=>'<div class="bench-member-card">'+benchFace(m.name)+'<div><strong>'+esc(m.name)+'</strong>'+(!m.image?'<p class="pfsub">No avatar yet</p>':'')+'</div></div>').join('');benchPortraitPaint();}
+ }
+ const status=document.getElementById('bench-portrait-status');if(status&&!benchPortraitBusy)status.textContent=benchPortraitError||(benchPortraitRows.length?benchPortraitRows.length+' member seats · '+benchPortraitRows.filter(m=>!m.image).length+' without an avatar.':'Loading private member pictures…');
+}
+async function benchPortraitLoad(force=false){
+ const session=taskSession()||'';if(!session){benchPortraitRows=[];benchPortraitSession='';benchPortraitPaint();return;}
+ if(benchPortraitLoading||(!force&&benchPortraitSession===session&&Date.now()-benchPortraitTime<480000))return;
+ const epoch=benchPortraitEpoch;benchPortraitLoading=true;benchPortraitError='';
+ try{const rows=await benchPortraitRequest();if(epoch!==benchPortraitEpoch||session!==taskSession())return;benchPortraitRows=rows;benchPortraitSession=session;benchPortraitTime=Date.now();}
+ catch(e){if(epoch===benchPortraitEpoch){benchPortraitError=e.message;benchPortraitTime=Date.now()-450000;benchPortraitSession=session;}}
+ finally{benchPortraitLoading=false;benchPortraitPaint();}
+}
+const benchPortraitRenderBase=render;render=function(){benchPortraitRenderBase();benchPortraitPaint();benchPortraitLoad();};
+const benchPortraitProfileBase=loadProfile;loadProfile=async function(){await benchPortraitProfileBase();const box=document.getElementById('profilebox');if(!box||!benchUser())return;
+ const face=box.querySelector('.pfava');if(face)face.innerHTML=benchFace(benchUser().name);
+ if(!taskSession()){box.insertAdjacentHTML('beforeend','<p class="pfsub2">Sign in to Team Chat again to connect private profile pictures.</p>');return;}
+ box.insertAdjacentHTML('beforeend','<section class="bench-avatar-controls"><label for="bench-avatar-file"><strong>Replace your profile picture</strong></label><input id="bench-avatar-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onchange="benchPortraitUpload(this)"><p>Only your own picture changes. Your image is cropped square and resized to 512 × 512 on this device before upload. Choose JPEG, PNG, WebP or GIF (first frame), under 50 MB.</p><p id="bench-upload-status" role="status" aria-live="polite"></p></section><section aria-labelledby="bench-member-title"><h3 id="bench-member-title">Bench members</h3><p id="bench-portrait-status" class="pfsub2" role="status"></p><button class="btn ghost" type="button" onclick="benchPortraitLoad(true)">Refresh pictures</button><div id="bench-member-roster" class="bench-member-grid"></div></section>');
+ benchPortraitPaint();benchPortraitLoad();};
+async function benchPortraitUpload(input){
+ const f=input.files&&input.files[0],status=document.getElementById('bench-upload-status');if(!f)return;
+ if(!taskSession()||benchPortraitBusy)return;if(!/^image\/(jpeg|png|webp|gif)$/.test(f.type)){status.textContent='Choose a JPEG, PNG, WebP or GIF image.';input.value='';return;}
+ if(f.size>50*1024*1024){status.textContent='Choose an image under 50 MB.';input.value='';return;}
+ const session=taskSession(),epoch=benchPortraitEpoch;benchPortraitBusy=true;input.disabled=true;status.textContent='Resizing your picture…';let objectURL;
+ try{
+ const img=new Image();objectURL=URL.createObjectURL(f);img.src=objectURL;await img.decode();
+ if(!img.naturalWidth||!img.naturalHeight)throw Error('Could not read this image.');
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=512;const ctx=canvas.getContext('2d');ctx.fillStyle='#1b2a4a';ctx.fillRect(0,0,512,512);const size=Math.min(img.naturalWidth,img.naturalHeight);ctx.drawImage(img,(img.naturalWidth-size)/2,(img.naturalHeight-size)/2,size,size,0,0,512,512);
+ const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.88));if(!blob)throw Error('Could not resize this image.');
+ if(epoch!==benchPortraitEpoch||session!==taskSession())throw Error('Session changed. Sign in and try again.');
+ status.textContent='Saving your private profile picture…';const rows=await benchPortraitRequest(blob);
+ if(epoch!==benchPortraitEpoch||session!==taskSession())return;benchPortraitRows=rows;benchPortraitSession=session;benchPortraitTime=Date.now();benchPortraitPaint();status.textContent='Your profile picture was updated. Other members were not changed.';
+ }catch(e){status.textContent=e.message||'Upload failed. Try another image.';}finally{if(objectURL)URL.revokeObjectURL(objectURL);benchPortraitBusy=false;input.disabled=false;input.value='';}
+}
+const benchPortraitLogoutBase=benchLogout;benchLogout=function(){if(benchPortraitBusy){alert('Please wait for your picture upload to finish.');return;}benchPortraitEpoch++;benchPortraitRows=[];benchPortraitSession='';benchPortraitError='';benchPortraitLogoutBase();benchPortraitPaint();};
+setInterval(()=>{if(!document.hidden&&taskSession())benchPortraitLoad();},60000);
+window.addEventListener('pagehide',()=>{benchPortraitEpoch++;benchPortraitRows=[];benchPortraitSession='';document.querySelectorAll('[data-bench-face] img').forEach(i=>i.remove());});
+window.addEventListener('pageshow',()=>{benchPortraitPaint();benchPortraitLoad(true);});
+
+const benchPortraitObserver=new MutationObserver(changes=>{if(changes.some(change=>Array.from(change.addedNodes).some(node=>node.nodeType===1&&((node.matches('[data-bench-face]')&&!node.hasAttribute('data-bench-painted'))||node.querySelector('[data-bench-face]:not([data-bench-painted])')))))benchPortraitPaint();});
+benchPortraitObserver.observe(document.getElementById('app')||document.body,{childList:true,subtree:true});
+
+benchPortraitPaint();benchPortraitLoad();
+</script>
+
 </body>
 </html>
