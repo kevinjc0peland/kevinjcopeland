@@ -354,15 +354,15 @@ async function loadChat(){
  if(VIEW.page!="chat")return;
  const u=benchUser();if(!u)return;
  try{
-  const r=await sb("bench_messages?select=member,body,created_at&order=created_at.asc&limit=200");
-  const list=await r.json();
+  const r=await sb("bench_messages?select=member,body,created_at&order=created_at.desc&limit=200");
+  const list=await r.json();if(!r.ok||!Array.isArray(list))throw new Error("Chat unavailable");list.reverse();
   const log=document.getElementById("chatlog");if(!log)return;
   if(!list.length){log.innerHTML='<div class="cempty">Nothing here yet. Say something to the bench.</div>';}
   else{log.innerHTML=list.map(m=>{
    const mine=m.member===u.name;
    const t=new Date(m.created_at);
    const stamp=t.toLocaleDateString([],{month:"short",day:"numeric"})+" · "+t.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
-   return '<div class="crow'+(mine?" me":"")+'"><div class="cwho">'+benchFace(m.member)+esc(m.member)+'</div><div class="cbubble">'+esc(m.body)+'</div><div class="cwhen">'+stamp+'</div></div>';}).join("");}
+   return '<div class="crow'+(mine?" me":"")+(benchTeamCalled(m.body)?" bench-team-call":"")+'"><div class="cwho">'+benchFace(m.member)+esc(m.member)+'</div><div class="cbubble">'+(benchTeamCalled(m.body)?'<span class="bench-team-label">Whole bench called</span>':'')+benchTeamBody(m.body)+'</div><div class="cwhen">'+stamp+'</div></div>';}).join("");}
   log.scrollTop=log.scrollHeight;
  }catch(e){const log=document.getElementById("chatlog");if(log)log.innerHTML='<div class="cempty">Couldn\'t reach the room. Retrying…</div>';}
 }
@@ -1348,6 +1348,53 @@ const benchPortraitObserver=new MutationObserver(changes=>{if(changes.some(chang
 benchPortraitObserver.observe(document.getElementById('app')||document.body,{childList:true,subtree:true});
 
 benchPortraitPaint();benchPortraitLoad();
+</script>
+
+
+<style>
+.bench-team-mention{font-weight:700;color:#1B2A4A;background:#E5EFF4;border-radius:4px;padding:1px 4px}
+.crow.bench-team-call .cbubble{background:#E5EFF4;color:#1B2A4A;border:2px solid #4B9CD3;border-left:5px solid #2875A5}
+.bench-team-label{display:block;font:700 12px Arial,sans-serif;color:#2875A5;margin-bottom:5px}
+#bench-team-flag{margin:8px 0;padding:12px 16px;background:#E5EFF4;color:#1B2A4A;border:1px solid #4B9CD3;border-left:5px solid #2875A5;border-radius:9px;font:14px Arial,sans-serif}
+#bench-team-flag strong{font-family:Georgia,serif;font-weight:700}
+#bench-team-flag button{margin-left:12px;padding:6px 10px;background:#2875A5;color:#FAFCFF;border-radius:6px;font-weight:700}
+#bench-team-flag button:hover{background:#226E9E}
+.bench-team-badge{margin-left:auto;padding:2px 6px;border-radius:5px;background:#2875A5;color:#FAFCFF;font:700 11px Arial,sans-serif}
+</style>
+<script>
+/* Team calls are derived from durable message rows, not browser-only events.
+   No seat allowlist means every present and future member receives the call.
+   The latest call flag stays visible across devices and reloads while its row exists. */
+function benchTeamCalled(body){return /(^|[^a-z0-9_@])@thebench(?![a-z0-9_@.\-])/i.test(String(body||''));}
+function benchTeamBody(body){return esc(body).replace(/(^|[^a-z0-9_@])(@thebench)(?![a-z0-9_@.\-])/gi,'$1<strong class="bench-team-mention">$2</strong>');}
+let benchTeamLatest=null,benchTeamBusy=false,benchTeamEpoch=0;
+function benchTeamPaint(){
+ const u=benchUser();let flag=document.getElementById('bench-team-flag');
+ if(!u||!benchTeamLatest){if(flag)flag.remove();document.querySelectorAll('.bench-team-badge').forEach(e=>e.remove());return;}
+ if(!flag){flag=document.createElement('div');flag.id='bench-team-flag';flag.setAttribute('role','status');flag.setAttribute('aria-live','polite');document.querySelector('.topbar').insertAdjacentElement('afterend',flag);}
+ const text=benchTeamLatest.member+' called the whole bench';
+ if(flag.dataset.call!==benchTeamLatest.created_at+text){flag.dataset.call=benchTeamLatest.created_at+text;flag.innerHTML='<strong>Team called</strong> · '+esc(text)+' <button type="button" data-team-open="true">Open team chat</button>';}
+ const open=flag.querySelector('[data-team-open]');if(open)open.onclick=()=>go('chat');
+ const nav=document.querySelector('#nav button[onclick*=chat]');
+ if(nav&&!nav.querySelector('.bench-team-badge')){const b=document.createElement('span');b.className='bench-team-badge';b.textContent='Team called';nav.appendChild(b);}
+}
+async function benchTeamRefresh(){
+ const u=benchUser();if(!u){benchTeamLatest=null;benchTeamPaint();return;}
+ if(benchTeamBusy)return;benchTeamBusy=true;const epoch=benchTeamEpoch,name=u.name;
+ try{
+  // Server-side regex uses the same token boundaries as the renderer.
+  const pattern='(^|[^a-zA-Z0-9_@])@thebench([^a-zA-Z0-9_@.\-]|$)';
+  const r=await sb('bench_messages?select=member,created_at&body=imatch.'+encodeURIComponent(pattern)+'&order=created_at.desc&limit=1');
+  if(!r.ok)throw new Error('Team call lookup failed');const rows=await r.json();
+  if(epoch!==benchTeamEpoch||benchUser()?.name!==name)return;
+  benchTeamLatest=rows[0]||null;benchTeamPaint();
+ }catch(e){/* Keep the last verified flag during transient network failures. */}finally{benchTeamBusy=false;}
+}
+const benchTeamRenderBase=render;render=function(){benchTeamRenderBase();benchTeamPaint();benchTeamRefresh();};
+const benchTeamLogoutBase=benchLogout;benchLogout=function(){benchTeamEpoch++;benchTeamLatest=null;benchTeamLogoutBase();benchTeamPaint();};
+setInterval(()=>{if(!document.hidden)benchTeamRefresh();},4000);
+window.addEventListener('focus',benchTeamRefresh);
+benchTeamRefresh();
 </script>
 
 </body>
