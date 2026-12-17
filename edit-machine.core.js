@@ -78,7 +78,7 @@ async function beatPNG(beat, W, H){
   const norm = w => w.toLowerCase().replace(/[^\w']/g, '');
   let items, cy, maxH, baseSize;
   if(beat.header){ items = beat.parts.map(p => ({t: p, c: '#FFFFFF'})); cy = 0.15 * H; maxH = 0.24 * H; baseSize = 54 * scale; }
-  else { items = beat.words.map(w => ({t: w.t, c: pops.has(norm(w.t)) ? '#4B9CD3' : '#FFFFFF'})); cy = 0.775 * H; maxH = 0.30 * H; baseSize = 64 * scale; }
+  else { items = beat.words.map(w => ({t: w.t, c: pops.has(norm(w.t)) ? '#4B9CD3' : '#FFFFFF'})); cy = 0.775 * H; maxH = 0.30 * H; baseSize = 34 * scale; }
   x.lineJoin = 'round'; x.lineCap = 'round'; x.textBaseline = 'middle'; x.textAlign = 'center';
   let lines, size;
   const maxW = 0.86 * W;
@@ -95,7 +95,7 @@ async function beatPNG(beat, W, H){
     if(lines.length * size * 1.22 <= maxH) break;
   }
   x.font = weight + ' ' + size + 'px ' + family;
-  const sW = x.measureText(' ').width, stroke = Math.max(4, 6 * scale);
+  const sW = x.measureText(' ').width, stroke = 0.094 * size;
   lines.forEach((ln, i) => {
     const y = cy + (i - (lines.length - 1) / 2) * size * 1.22;
     let px = W / 2 - ln.w / 2;
