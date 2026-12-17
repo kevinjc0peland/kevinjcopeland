@@ -114,7 +114,7 @@ $('cut').onclick = async () => {
     }
     if(cur.length) beats.push({words: cur, start: cur[0].sOut, end: cur[cur.length - 1].eOut + 0.12});
     for(let i = 0; i < beats.length - 1; i++){
-      beats[i].end = Math.min(beats[i].end, beats[i + 1].start - 0.001);
+      beats[i].end = Math.min(beats[i].end, beats[i + 1].start - 0.01);
     }
     const headerText = ['hDay','hSeries','hTitle'].map(id => $(id).value.trim()).filter(Boolean).join(' | ').toUpperCase();
     if(headerText){
