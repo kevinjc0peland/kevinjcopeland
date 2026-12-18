@@ -880,7 +880,8 @@ async function loadProfile(){
 // Add future portraits as name, image and description rows.
 var BRAND_HEADSHOTS=[
   ['Ace','photo-8470fe2b.jpg','Clay robot with a wool scarf'],
-  ['Aria','photo-d8d5ac08.jpg','Navy and cream felted wool fox']
+  ['Aria','photo-d8d5ac08.jpg','Navy and cream felted wool fox'],
+  ['Bricks the Beaver, the Professor\'s build','photo-c03ad305.jpg','']
 ];
 function viewBrandHeadshots(){
   return '<section class="brand-headshots" aria-labelledby="brand-headshots-title"><h3 id="brand-headshots-title">Headshots</h3><p class="sub">Team portrait library</p><div class="brand-portrait-grid">'+BRAND_HEADSHOTS.map(function(p){
@@ -1322,7 +1323,7 @@ const benchPortraitRenderBase=render;render=function(){benchPortraitRenderBase()
 const benchPortraitProfileBase=loadProfile;loadProfile=async function(){await benchPortraitProfileBase();const box=document.getElementById('profilebox');if(!box||!benchUser())return;
  const face=box.querySelector('.pfava');if(face&&!face.querySelector('[data-bench-face]'))face.innerHTML=benchFace(benchUser().name);
  if(!taskSession()){box.insertAdjacentHTML('beforeend','<p class="pfsub2">Sign in to Team Chat again to connect private profile pictures.</p>');return;}
- box.insertAdjacentHTML('beforeend','<section class="bench-avatar-controls"><label for="bench-avatar-file"><strong>Replace your profile picture</strong></label><input id="bench-avatar-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onchange="benchPortraitUpload(this)"><p>Only your own picture changes. Your image is cropped square and resized to 512 × 512 on this device before upload. Choose JPEG, PNG, WebP or GIF (first frame), under 50 MB.</p><p id="bench-upload-status" role="status" aria-live="polite"></p></section><section aria-labelledby="bench-member-title"><h3 id="bench-member-title">Bench members</h3><p id="bench-portrait-status" class="pfsub2" role="status"></p><button class="btn ghost" type="button" onclick="benchPortraitLoad(true)">Refresh pictures</button><div id="bench-member-roster" class="bench-member-grid"></div></section>');
+ box.insertAdjacentHTML('beforeend','<section class="bench-avatar-controls"><label for="bench-avatar-file"><strong>Replace your profile picture</strong></label><input id="bench-avatar-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onchange="benchPortraitUpload(this)"><p>Only your own picture changes. Your image is cropped square and resized to 512 × 512 on this device before upload. Choose JPEG, PNG, WebP or GIF (first frame), under 50 MB.</p><p id="bench-upload-status" role="status" aria-live="polite"></p></section><section aria-labelledby="bench-member-title"><h3 id="bench-member-title">Bench members</h3><p id="bench-portrait-status" class="pfsub2" role="status"></p><button class="btn ghost" type="button" onclick="benchPortraitLoad(true)">Refresh pictures</button><div id="bench-member-roster" class="bench-member-grid"></div></section><section class="brand-headshots" aria-labelledby="bench-professor-team-title"><h3 id="bench-professor-team-title">Meet the Team</h3><div class="brand-portrait-grid"><figure class="listcard brand-portrait"><a href="photo-34bba166.jpg" target="_blank" rel="noopener"><img src="photo-34bba166.jpg" alt="Bricks the Beaver felted Professor build for the bench identity" width="1254" height="1254" loading="lazy"></a><figcaption><strong>Bricks the Beaver, the Professor&#39;s build</strong><span>bricks@kevinjcopeland.com</span></figcaption></figure></div></section>');
  benchPortraitPaint();benchPortraitLoad();};
 async function benchPortraitUpload(input){
  const f=input.files&&input.files[0],status=document.getElementById('bench-upload-status');if(!f)return;
