@@ -1401,3 +1401,12 @@ benchTeamRefresh();
 
 </body>
 </html>
+<script>
+/* Bricks display label only; the member/login handle remains @bricks. */
+function benchBricksLabel(){
+ const p=document.querySelector("#profilebox .pfname");if(p&&p.textContent==="@bricks")p.textContent="Bricks the Beaver";
+ document.querySelectorAll("#bench-member-roster strong").forEach(e=>{if(e.textContent==="@bricks")e.textContent="Bricks the Beaver (@bricks)";});
+}
+new MutationObserver(benchBricksLabel).observe(document.getElementById("app")||document.body,{childList:true,subtree:true});
+benchBricksLabel();
+</script>
