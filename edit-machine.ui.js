@@ -1,3 +1,8 @@
+// A separate opt-in style: keep the brand default and its caption sizing intact.
+const presetBox = document.createElement('div');
+presetBox.innerHTML = '<label for="captionPreset">Caption preset</label><select id="captionPreset"><option value="brand">Brand (existing default)</option><option value="editorial-serif">Editorial serif</option></select><div id="editorialFields" hidden><p>Instrument Serif · lowercase white · soft shadow · no stroke, bar or highlighting. Optional title stays above captions for the open. Leave a line blank to omit it.</p><label for="editorialHeadline1">Editorial headline — line 1</label><input id="editorialHeadline1" maxlength="60" placeholder="build your own"><label for="editorialHeadline2">Editorial headline — line 2</label><input id="editorialHeadline2" maxlength="60" placeholder="momentum"><label for="editorialSubtitle">Editorial subtitle (draft your own)</label><input id="editorialSubtitle" maxlength="100" placeholder="30 for 30 | one day at a time"></div>';
+$('font').parentNode.insertBefore(presetBox, $('font').previousElementSibling);
+$('captionPreset').onchange = () => { $('editorialFields').hidden = !editorialSelected(); if(editorialSelected()) loadEditorialFont().catch(e => { $('errors').textContent = e.message; }); };
 $('source').onchange = () => {
   sourceFile = null; duration = 0; words = []; spans = []; outWords = []; stats = null; flags = [];
   $('report').hidden = true; $('cut').disabled = true; $('errors').textContent = ''; $('result').replaceChildren(); $('bar').value = 0;
@@ -117,7 +122,9 @@ $('cut').onclick = async () => {
       beats[i].end = Math.min(beats[i].end, beats[i + 1].start - 0.01);
     }
     const headerText = ['hDay','hSeries','hTitle'].map(id => $(id).value.trim()).filter(Boolean).join(' | ').toUpperCase();
-    if(headerText){
+    if(editorialSelected()){
+      if(['editorialHeadline1','editorialHeadline2','editorialSubtitle'].some(id => $(id).value.trim())) beats.unshift({header: true, parts: [], start: 0, end: Math.min(2.5, stats ? stats.final : 2.5)});
+    } else if(headerText){
       const hEnd = Math.min(2.5, stats ? stats.final : 2.5);
       beats.unshift({header: true, parts: headerText.split('|').map(s => s.trim()).filter(Boolean), start: 0, end: Math.max(0.5, hEnd)});
     }

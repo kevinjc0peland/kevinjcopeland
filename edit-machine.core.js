@@ -5,7 +5,7 @@ const state = s => { $('readState').textContent = s; };
 const log = s => { $('logs').textContent = ($('logs').textContent + '\n' + s).slice(-5000); };
 function fmt(s){ s = Math.max(0, s); return Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'); }
 function safeName(v){ return String(v).replace(/[<>:"/\\|?*\x00-\x1f]/g, '-').replace(/[. ]+$/g, '').slice(0, 80) || '30 for 30'; }
-function lock(on){ busy = on; ['source','read','check','cut','font','res','beatSize','pauseCut','keepPause','popWords','hDay','hSeries','hTitle'].forEach(id => $(id).disabled = on); $('cancel').disabled = !on; if(!on) $('cut').disabled = !words.length; }
+function lock(on){ busy = on; ['source','read','check','cut','captionPreset','editorialHeadline1','editorialHeadline2','editorialSubtitle','font','res','beatSize','pauseCut','keepPause','popWords','hDay','hSeries','hTitle'].forEach(id => $(id).disabled = on); $('cancel').disabled = !on; if(!on) $('cut').disabled = !words.length; }
 // Pin and verify the binary before handing it to Emscripten. A 200 HTML/error
 // response or a poisoned CDN cache must never become an opaque Safari CompileError.
 const ENGINE_WASM_SHA256 = '2390efa7fb66e7e42dbae15427571a5ffc96b829480904c30f471f0a78967f61';
@@ -69,6 +69,7 @@ async function loadFont(index){
 }
 function popSet(){ return new Set($('popWords').value.split(',').map(s => s.trim().toLowerCase().replace(/[^\w']/g, '')).filter(Boolean)); }
 async function beatPNG(beat, W, H){
+  if(editorialSelected()) return editorialPNG(beat, W, H);
   const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
   const x = canvas.getContext('2d');
   const index = Number($('font').value); await loadFont(index);
@@ -142,4 +143,40 @@ function buildPlan(opts){
     if(count / 10 < 1.2) flags.push({a: t0, b: Math.min(off, t0 + 10), wps: count / 10});
   }
   stats = {original: audioDur, final: off, removed: audioDur - off, cuts: cuts.length};
+}
+
+// Editorial Serif is opt-in; the original brand painter below is unchanged.
+let editorialFontPromise;
+async function loadEditorialFont(){
+  if(!editorialFontPromise) editorialFontPromise = (async () => {
+    const r = await fetch('InstrumentSerif-Regular.base64.txt');
+    if(!r.ok) throw Error('Editorial serif font unavailable: ' + r.status);
+    const face = new FontFace('EditorialSerif', Uint8Array.from(atob((await r.text()).trim()), c => c.charCodeAt(0)));
+    await face.load(); document.fonts.add(face);
+  })().catch(e => { editorialFontPromise = null; throw e; });
+  return editorialFontPromise;
+}
+function editorialSelected(){ return $('captionPreset')?.value === 'editorial-serif'; }
+async function editorialPNG(beat, W, H){
+  await loadEditorialFont();
+  const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
+  const x = canvas.getContext('2d');
+  x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff';
+  x.shadowColor = 'rgba(0,0,0,.25)'; x.shadowBlur = W * .005; x.shadowOffsetY = W * .0015;
+  function line(text, cy, target, base){
+    text = String(text || '').trim().toLowerCase(); if(!text) return;
+    let size = base * W / 720;
+    const set = () => { x.font = '400 ' + size + 'px EditorialSerif'; x.letterSpacing = (-.018 * size) + 'px'; };
+    set(); const measured = x.measureText(text).width;
+    if(measured > target * W){ size *= target * W / measured; set(); }
+    x.fillText(text, W / 2, cy * H);
+  }
+  if(beat.header){
+    line($('editorialHeadline1').value, .165, .40, 57);
+    line($('editorialHeadline2').value, .205, .40, 57);
+    line($('editorialSubtitle').value, .25, .62, 36);
+  } else {
+    line(beat.words.map(w => w.t).join(' '), .62, .72, 54);
+  }
+  return new Uint8Array(await (await new Promise(r => canvas.toBlob(r, 'image/png'))).arrayBuffer());
 }
