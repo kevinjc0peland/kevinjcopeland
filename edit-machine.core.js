@@ -169,14 +169,15 @@ async function editorialPNG(beat, W, H){
     const set = () => { x.font = '400 ' + size + 'px EditorialSerif'; x.letterSpacing = (-.018 * size) + 'px'; };
     set(); const measured = x.measureText(text).width;
     if(measured > target * W){ size *= target * W / measured; set(); }
-    x.fillText(text, W / 2, cy * H);
+    // Scale down only; maxWidth is a final guard against any metric rounding.
+    x.fillText(text, W / 2, cy * H, target * W);
   }
   if(beat.header){
-    line($('editorialHeadline1').value, .165, .40, 57);
-    line($('editorialHeadline2').value, .205, .40, 57);
-    line($('editorialSubtitle').value, .25, .62, 36);
+    line($('editorialHeadline1').value, .165, .40, 48);
+    line($('editorialHeadline2').value, .205, .40, 48);
+    line($('editorialSubtitle').value, .25, .62, 32);
   } else {
-    line(beat.words.map(w => w.t).join(' '), .62, .72, 54);
+    line(beat.words.map(w => w.t).join(' '), .62, .36, 27);
   }
   return new Uint8Array(await (await new Promise(r => canvas.toBlob(r, 'image/png'))).arrayBuffer());
 }
