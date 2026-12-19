@@ -1412,3 +1412,42 @@ function benchBricksLabel(){
 new MutationObserver(benchBricksLabel).observe(document.getElementById("app")||document.body,{childList:true,subtree:true});
 benchBricksLabel();
 </script>
+<!-- Additive department directory. Membership and memory remain behind Bench session RLS. -->
+<style>
+#bench-departments{margin:24px auto;max-width:1060px;border:1px solid #b6d3e8;border-radius:16px;background:#f8fbfe;color:#1b2a4a;font:14px Arial,sans-serif;overflow-wrap:anywhere}
+#bench-departments>summary{padding:18px;cursor:pointer;font:600 22px Georgia,serif;color:#1b2a4a}
+#bench-departments .bd-body{padding:0 18px 18px}#bench-departments p{line-height:1.5}#bench-departments .bd-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+#bench-departments .bd-card{min-width:0;border:1px solid #b6d3e8;border-top:4px solid #4b9cd3;border-radius:10px;padding:15px;background:white}
+#bench-departments h3{font:600 21px Georgia,serif;margin:0 0 10px}#bench-departments h4{font:600 17px Georgia,serif;margin:12px 0 6px}#bench-departments .bd-members{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}#bench-departments .bd-person{display:inline-flex;align-items:center;gap:5px;font-size:12px}
+#bench-departments .bd-person .bench-face{width:28px;height:28px;flex-shrink:0}#bench-departments .bd-note{border-top:1px solid #dceaf4;margin-top:10px;padding-top:8px;white-space:pre-wrap}#bench-departments .bd-note p{margin:6px 0}#bench-departments button{background:#1b2a4a;color:#fff;border:0;border-radius:6px;padding:8px 14px;font:14px Arial,sans-serif;cursor:pointer}
+@media(max-width:1000px){#bench-departments .bd-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){#bench-departments .bd-grid{grid-template-columns:minmax(0,1fr)}#bench-departments .bd-body{padding:0 12px 14px}#bench-departments{margin:16px 0}}
+</style>
+<script>
+(function(){
+ let busy=false,epoch=0;
+ function mount(){
+  const chat=document.querySelector('.chatwrap');
+  if(!chat||!benchUser()||document.getElementById('bench-departments'))return;
+  const box=document.createElement('details');box.id='bench-departments';
+  box.innerHTML='<summary>Departments</summary><div class="bd-body"><p>Founder @kevin across all nine departments. The existing chat stays the shared room.</p><p>Publishing outside the company and spending money each need Kevin’s fresh yes. System approval cards still need his yes.</p><div class="bd-results" aria-live="polite">Open departments to load the directory and memory.</div></div>';
+  chat.insertAdjacentElement('afterend',box);
+  box.addEventListener('toggle',()=>{if(box.open&&!box.dataset.loaded)load(box);});
+ }
+ async function load(box){
+  if(busy)return;busy=true;const generation=++epoch,session=taskSession();
+  const target=box.querySelector('.bd-results');target.textContent='Loading departments and memory';
+  try{
+   if(!session)throw Error('Sign in again to load departments.');
+   const data=await Promise.all([taskRequest('bench_depts?select=id,name,handle,mission,members&order=id.asc'),taskRequest('bench_dept_notes?select=id,dept_id,kind,body,created_at&order=created_at.asc,id.asc')]);
+   if(generation!==epoch||session!==taskSession()||!box.isConnected)return;
+   if(data[0].length!==9)throw Error('The directory is incomplete. Try again.');
+   target.innerHTML='<div class="bd-grid">'+data[0].map(d=>'<article class="bd-card" data-dept-id="'+esc(d.id)+'"><h3>'+esc(d.name)+'</h3><p>'+esc(d.mission)+'</p><div class="bd-members">'+d.members.map(m=>'<span class="bd-person" data-seat-id="'+esc(m.id)+'">'+benchFace(m.name)+'<span>'+esc(m.name)+'</span></span>').join('')+'</div><details class="bd-memory"><summary>Department memory</summary>'+data[1].filter(n=>n.dept_id===d.id).map(n=>'<section class="bd-note" data-note-id="'+esc(n.id)+'"><h4>'+esc(n.kind.charAt(0).toUpperCase()+n.kind.slice(1))+'</h4><small>'+esc(new Date(n.created_at).toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'}))+'</small><p>'+esc(n.body)+'</p></section>').join('')+'</details></article>').join('')+'</div>';
+   box.dataset.loaded='yes';benchPortraitPaint();
+  }catch(e){if(box.isConnected){target.textContent=e.message==='Sign in again to load departments.'?e.message:'Departments could not load. Please try again.';const retry=document.createElement('button');retry.type='button';retry.textContent='Try again';retry.onclick=()=>load(box);target.append(' ',retry);}}
+  finally{busy=false;}
+ }
+ const base=render;render=function(){base();mount();};
+ const logout=benchLogout;benchLogout=function(){epoch++;busy=false;document.getElementById('bench-departments')?.remove();logout();};
+ mount();
+})();
+</script>
