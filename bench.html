@@ -1350,6 +1350,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)benchPortr
 const benchPortraitObserver=new MutationObserver(changes=>{if(changes.some(change=>Array.from(change.addedNodes).some(node=>node.nodeType===1&&((node.matches('[data-bench-face]')&&!node.hasAttribute('data-bench-painted'))||node.querySelector('[data-bench-face]:not([data-bench-painted])')))))benchPortraitPaint();});
 benchPortraitObserver.observe(document.getElementById('app')||document.body,{childList:true,subtree:true});
 
+if(VIEW.page==='profile')render();
 benchPortraitPaint();benchPortraitLoad();
 </script>
 
