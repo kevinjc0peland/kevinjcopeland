@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="The Copeland Library: every post, series and story on one shelf, TV ready.">
+<title>The Copeland Library | Kevin J. Copeland</title>
+<style>
+:root{--navy:#0d1626;--panel:#131f36;--line:#24365c;--blue:#4B9CD3;--amber:#F2A03D;--cream:#F7F4EC;--pale:#9db4d8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--navy);color:var(--cream);font:16px/1.5 Arial,Helvetica,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.masthead{display:flex;align-items:baseline;gap:18px;padding:26px 34px 8px;border-bottom:1px solid var(--line)}
+.masthead .kjc{font-weight:900;font-size:22px;letter-spacing:-1px;text-decoration:none}
+.masthead .kjc span{color:var(--blue)}
+.masthead h1{font:800 clamp(26px,4vw,42px)/1 Georgia,serif;letter-spacing:-1px;margin:0}
+.masthead .tag{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--pale);margin-left:auto;text-align:right}
+.masthead .tag a{text-decoration:none;color:var(--blue)}
+.brow{display:flex;align-items:center;gap:8px;padding:16px 34px 0;overflow-x:auto;scrollbar-width:none}
+.brow::-webkit-scrollbar{display:none}
+.month{flex:0 0 auto;border:0;background:transparent;color:var(--pale);font:700 15px Arial;padding:9px 14px;border-radius:3px;cursor:pointer;letter-spacing:.5px}
+.month.on{background:var(--amber);color:#1a1206}
+.month:hover:not(.on){color:var(--cream)}
+.cats{display:flex;gap:10px;padding:16px 34px 18px;flex-wrap:wrap}
+.cat{flex:0 0 auto;border:0;background:#1a2a4a;color:var(--pale);font:700 13px Arial;padding:10px 18px;border-radius:3px;cursor:pointer;letter-spacing:1px;text-transform:uppercase}
+.cat.on{background:var(--cream);color:#10192b}
+.cat:hover:not(.on){color:var(--cream)}
+.grid{display:flex;gap:18px;padding:6px 34px 40px;overflow-x:auto;scroll-snap-type:x mandatory;min-height:420px;align-items:stretch}
+.grid::-webkit-scrollbar{height:10px}
+.grid::-webkit-scrollbar-thumb{background:#24365c;border-radius:5px}
+.issue{flex:0 0 218px;scroll-snap-align:center;background:linear-gradient(160deg,#1a2a4a,#131f36);border:1px solid var(--line);border-top:6px solid var(--accent,#4B9CD3);border-radius:6px 6px 3px 3px;padding:18px 16px;display:flex;flex-direction:column;cursor:pointer;text-align:left;transition:transform .18s,box-shadow .18s}
+.issue:hover,.issue:focus-visible{transform:translateY(-8px);box-shadow:0 14px 30px rgba(0,0,0,.5)}
+.issue .no{font:700 11px Arial;letter-spacing:2.5px;color:var(--accent)}
+.issue h3{font:700 21px/1.2 Georgia,serif;letter-spacing:-.5px;margin:10px 0 12px;min-height:76px}
+.issue .ex{font-size:13px;line-height:1.55;color:var(--pale);flex:1;overflow:hidden}
+.issue .foot{margin-top:14px;border-top:1px solid var(--line);padding-top:10px;display:flex;justify-content:space-between;font-size:11.5px;color:var(--pale)}
+.empty{padding:40px 34px;color:var(--pale);font-size:15px}
+.detail{position:fixed;inset:0;background:var(--navy);z-index:50;display:none;flex-direction:column}
+.detail.open{display:flex}
+.d-bar{display:flex;align-items:center;gap:14px;padding:14px 22px;border-bottom:1px solid var(--line);background:#0b1322}
+.d-bar button{border:1px solid var(--line);background:transparent;color:var(--cream);font:700 13px Arial;padding:10px 16px;border-radius:3px;cursor:pointer}
+.d-bar button.hot{background:var(--amber);color:#1a1206;border-color:var(--amber)}
+.d-bar .d-title{font:700 16px Georgia,serif;margin-right:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.d-frame{flex:1;border:0;width:100%;background:var(--cream)}
+.home-hint{padding:0 34px 26px;color:#5f7799;font-size:12.5px;line-height:1.7}
+@media(max-width:700px){.masthead{flex-wrap:wrap;padding:20px 18px 6px}.masthead .tag{margin-left:0;text-align:left;width:100%}.brow,.cats,.grid,.home-hint{padding-left:18px;padding-right:18px}}
+@media(prefers-reduced-motion:reduce){.issue{transition:none}}
+</style>
+</head>
+<body id="top">
+<div class="masthead">
+  <a class="kjc" href="https://kevinjcopeland.com/">KJC<span>.</span></a>
+  <h1>THE COPELAND LIBRARY</h1>
+  <div class="tag">Proper preparation produces production &amp; profits<br><a href="https://kevinjcopeland.com/blog.html">back to the learning shelf &nearr;</a></div>
+</div>
+
+<div class="brow" id="months" role="tablist" aria-label="Month"></div>
+<div class="cats" id="cats" role="tablist" aria-label="Series"></div>
+<div class="grid" id="grid"></div>
+<p class="empty" id="empty" hidden>Nothing on this shelf yet. New issues land as they're published.</p>
+<p class="home-hint" id="hint">remote &amp; keyboard: arrows to move &middot; Enter to read &middot; Backspace for home &middot; on your phone: tap an issue, then read</p>
+
+<div class="detail" id="detail" role="dialog" aria-label="Reader">
+  <div class="d-bar">
+    <button id="d-back" type="button">&larr; Back to shelf</button>
+    <span class="d-title" id="d-title"></span>
+    <button id="d-read" class="hot" type="button">Read in app</button>
+    <button id="d-page" type="button">Open one page &nearr;</button>
+  </div>
+  <iframe class="d-frame" id="d-frame" title="Issue reader" referrerpolicy="same-origin"></iframe>
+</div>
+
+<script>
+const ISSUES=[
+ {t:"I Studied the World's Greatest Self-Taught Minds. Here's What I Learned.",s:"KCLLC",n:"No. 01",d:"2026-12-10",u:"posts/self-taught-minds-what-i-learned.html",x:"Nobody handed them the shortcut. I studied how the self-taught greats actually built it. Here are the five lessons that survived the notes.",new:true},
+ {t:"You Don't Have a Money Problem. You Have a Creativity Problem.",s:"KCLLC",n:"No. 02",d:"2026-12-08",u:"posts/you-dont-have-a-money-problem-you-have-a-creativity-problem.html",x:"A guy built a $30M company, and at 3 a.m. he was sitting in his theater room crying with a $580,000 bill due the next morning. What he did at 4 a.m. is the whole lesson."},
+ {t:"Nothing Wrong With the Way You're Made",s:"KCLLC",n:"No. 03",d:"2026-11-12",u:"posts/nothing-wrong-with-the-way-youre-made.html",x:"I took speech as a kid. Three generations of my family took speech, and it never came up once. This is day one of me talking about it."},
+ {t:"Time honesty starts with the calendar.",s:"Morning Momentum",n:"Day 5 of 30",d:"2026-10-31",u:"posts/time-honesty-starts-with-the-calendar.html",x:"Man, you can get to the end of the day dead tired and still be trying to figure out what you really accomplished."},
+ {t:"A rough week does not equal a rough month.",s:"Morning Momentum",n:"Day 4 of 30",d:"2026-10-30",u:"posts/a-rough-week-does-not-equal-a-rough-month.html",x:"A rough week does not get to decide your whole month."},
+ {t:"The smallest version of today that still counts.",s:"Morning Momentum",n:"Day 3 of 30",d:"2026-10-29",u:"posts/the-smallest-version-of-today-that-still-counts.html",x:"What would be the smallest version of today that would still count towards your big goals?"},
+ {t:"The one priority.",s:"Morning Momentum",n:"Day 2 of 30",d:"2026-10-28",u:"posts/the-one-priority.html",x:"Everything is urgent, but only one thing matters."},
+ {t:"Welcome to my world.",s:"Morning Momentum",n:"Day 1 of 30",d:"2026-10-27",u:"posts/welcome-to-my-world.html",x:"Really, I don't have all of this figured out. I'm starting a new page. Rebranding. Not a finished picture. Just me, opening up a little more than I usually do."},
+ {t:"What drained energy",s:"Charging Thoughts",n:"Day 3 of 30",d:"2026-10-29",u:"posts/charging-thoughts-day-3-what-drained-energy.html",x:"\u201ctoday's been a day, I can definitely say that.\u201d"},
+ {t:"A small win",s:"Charging Thoughts",n:"Day 2 of 30",d:"2026-10-28",u:"posts/charging-thoughts-day-2-a-small-win.html",x:"Chicken nuggets, french fries, a blue slushie, cookies. That was my son's McDonald's order. The part I'm still thinking about ain't what he wanted to eat. It's that he told me exactly what he wanted."},
+ {t:"What today taught me",s:"Charging Thoughts",n:"Day 1 of 30",d:"2026-10-27",u:"posts/charging-thoughts-day-1-what-today-taught-me.html",x:"I hit record in the car while I was still thinking. I didn't have the lesson all figured out when I started talking. I just knew I'd looked up and the day was about gone."}
+];
+const ACCENT={"Morning Momentum":"#4B9CD3","Charging Thoughts":"#F2A03D","KCLLC":"#F7F4EC"};
+const CATS=["All","Morning Momentum","Charging Thoughts","KCLLC"];
+let mOn="All",cOn="All";
+const MON=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const months=["All",...[...new Set(ISSUES.map(i=>i.d.slice(0,7)))].sort().map(k=>{const[y,m]=k.split("-");return `${MON[+m-1]} ${y}`})];
+function mKey(label){return label==="All"?null:`${MON.indexOf(label.split(" ")[0])+1<10?"0":""}${MON.indexOf(label.split(" ")[0])+1}-${label.split(" ")[1]}`}
+const grid=document.getElementById("grid"),empty=document.getElementById("empty");
+function fmt(d){const[y,m,dd]=d.split("-");return `${MON[+m-1]} ${+dd} ${y}`}
+function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+function render(){
+  grid.innerHTML="";let shown=0;
+  for(const i of ISSUES){
+    const mm=i.d.slice(0,7);
+    if(mOn!=="All"&&mKey(mOn)!==mm)continue;
+    if(cOn!=="All"&&i.s!==cOn)continue;
+    shown++;
+    const el=document.createElement("button");
+    el.className="issue";el.style.setProperty("--accent",ACCENT[i.s]);
+    el.type="button";el.tabIndex=0;
+    el.setAttribute("aria-label",`${i.t}, ${i.s}, ${fmt(i.d)}`);
+    el.innerHTML=`${i.new?'<span class="no" style="color:#F2A03D">NEW &middot; </span>':""}<span class="no">${esc(i.s.toUpperCase())} &middot; ${esc(i.n)}</span><h3>${esc(i.t)}</h3><span class="ex">${esc(i.x)}</span><span class="foot"><time datetime="${i.d}">${fmt(i.d)}</time><span aria-hidden="true">READ &rarr;</span></span>`;
+    el.addEventListener("click",()=>openIssue(i));
+    grid.appendChild(el);
+  }
+  empty.hidden=shown>0;grid.style.display=shown?"flex":"none";
+}
+function pillBar(host,items,on,cls,cb){
+  host.innerHTML="";
+  for(const it of items){
+    const b=document.createElement("button");
+    b.className=cls+(it===on?" on":"");b.type="button";b.textContent=it;
+    b.addEventListener("click",()=>cb(it));
+    host.appendChild(b);
+  }
+}
+function drawFilters(){
+  pillBar(document.getElementById("months"),months,mOn,"month",v=>{mOn=v;drawFilters();render()});
+  pillBar(document.getElementById("cats"),CATS,cOn,"cat",v=>{cOn=v;drawFilters();render()});
+}
+const detail=document.getElementById("detail"),frame=document.getElementById("d-frame");
+let cur=null;
+function openIssue(i){
+  cur=i;document.getElementById("d-title").textContent=`${i.t} \u2014 ${i.n}`;
+  frame.src=i.u;detail.classList.add("open");document.getElementById("d-back").focus();
+}
+function closeIssue(){detail.classList.remove("open");frame.src="about:blank";cur=null;}
+document.getElementById("d-back").addEventListener("click",closeIssue);
+document.getElementById("d-read").addEventListener("click",()=>{if(cur)frame.src=cur.u});
+document.getElementById("d-page").addEventListener("click",()=>{if(cur)window.open(cur.u,"_blank")});
+document.addEventListener("keydown",e=>{
+  if(detail.classList.contains("open")){if(e.key==="Escape"||e.key==="Backspace"){e.preventDefault();closeIssue()}return}
+  const cards=[...grid.querySelectorAll(".issue")];if(!cards.length)return;
+  const fi=cards.indexOf(document.activeElement);
+  if(e.key==="ArrowRight"){e.preventDefault();cards[Math.min(fi+1,cards.length-1)].focus()}
+  else if(e.key==="ArrowLeft"){e.preventDefault();cards[Math.max(fi-1,0)].focus()}
+});
+drawFilters();render();
+</script>
+</body>
+</html>
