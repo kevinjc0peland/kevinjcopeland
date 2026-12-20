@@ -1451,3 +1451,188 @@ benchBricksLabel();
  mount();
 })();
 </script>
+
+<!-- Shared My docs schema migration, applied 2026-12-20.
+begin;
+create table public.bench_doc_entries (
+ id text primary key default gen_random_uuid()::text,
+ title text not null default 'Untitled' check(length(title) between 1 and 300),
+ body text not null default '' check(length(body)<=200000),
+ space text, author text not null default public.bench_notes_member_name(),
+ created_at timestamptz not null default now(), updated_at timestamptz not null default now()
+);
+create table public.bench_doc_files (
+ id uuid primary key default gen_random_uuid(), entry_id text not null references public.bench_doc_entries(id),
+ filename text not null check(length(filename) between 1 and 255), path text not null unique,
+ size bigint not null check(size between 1 and 52428800), mime text not null,
+ author text not null default public.bench_notes_member_name(), created_at timestamptz not null default now(),
+ check(path like 'entries/'||entry_id||'/%' or (entry_id='25-bot-plan' and path='1797746114787-bots25.pdf'))
+);
+create index bench_doc_files_entry on public.bench_doc_files(entry_id,created_at);
+create table public.bench_doc_imports (
+ member text not null, legacy_id text not null, entry_id text not null references public.bench_doc_entries(id),
+ imported_at timestamptz not null default now(), primary key(member,legacy_id)
+);
+alter table public.bench_doc_entries enable row level security;
+alter table public.bench_doc_files enable row level security;
+alter table public.bench_doc_imports enable row level security;
+revoke all on public.bench_doc_entries,public.bench_doc_files,public.bench_doc_imports from anon,authenticated;
+grant select,insert,update,delete on public.bench_doc_entries to anon,authenticated;
+grant select,insert on public.bench_doc_files to anon,authenticated;
+create policy doc_entries_read on public.bench_doc_entries for select to anon,authenticated using(public.bench_tasks_member());
+create policy doc_entries_create on public.bench_doc_entries for insert to anon,authenticated with check(public.bench_tasks_member() and author=public.bench_notes_member_name());
+create policy doc_entries_edit on public.bench_doc_entries for update to anon,authenticated using(public.bench_tasks_member()) with check(public.bench_tasks_member());
+create policy doc_entries_delete on public.bench_doc_entries for delete to anon,authenticated using(public.bench_tasks_member() and author=public.bench_notes_member_name());
+create policy doc_files_read on public.bench_doc_files for select to anon,authenticated using(public.bench_tasks_member());
+create policy doc_files_create on public.bench_doc_files for insert to anon,authenticated with check(public.bench_tasks_member() and author=public.bench_notes_member_name());
+create or replace function public.bench_import_docs(items jsonb) returns jsonb language plpgsql security definer set search_path='' as $$
+declare m text; item jsonb; legacy text; target text; result jsonb='{}'::jsonb;
+begin
+ if not public.bench_tasks_member() then raise exception 'Sign in to import documents'; end if;
+ m=public.bench_notes_member_name();
+ if jsonb_typeof(items)<>'array' or jsonb_array_length(items)>500 then raise exception 'Import at most 500 documents at a time'; end if;
+ perform pg_advisory_xact_lock(hashtext('bench-doc-import:'||m));
+ for item in select value from jsonb_array_elements(items) loop
+  legacy=item->>'id';
+  if legacy is null or length(legacy) not between 1 and 200 then raise exception 'Invalid local document ID'; end if;
+  select entry_id into target from public.bench_doc_imports where member=m and legacy_id=legacy;
+  if target is null then
+   if regexp_replace(lower(coalesce(item->>'title','')),'[^a-z0-9]','','g')='25botplan' then
+    target='25-bot-plan';
+    insert into public.bench_doc_entries(id,title,body,author) values(target,'25-Bot Plan',coalesce(item->>'body',''),m)
+     on conflict(id) do update set body=case when bench_doc_entries.body='' then excluded.body else bench_doc_entries.body end;
+   else
+    insert into public.bench_doc_entries(title,body,space,author)
+     values(coalesce(nullif(left(item->>'title',300),''),'Untitled'),coalesce(item->>'body',''),item->>'space',m) returning id into target;
+   end if;
+   insert into public.bench_doc_imports(member,legacy_id,entry_id) values(m,legacy,target);
+  end if;
+  result=result||jsonb_build_object(legacy,target);
+ end loop;
+ return result;
+end $$;
+revoke all on function public.bench_import_docs(jsonb) from public;
+grant execute on function public.bench_import_docs(jsonb) to anon,authenticated;
+insert into public.bench_doc_entries(id,title,author) values('25-bot-plan','25-Bot Plan','@professor');
+insert into public.bench_doc_files(entry_id,filename,path,size,mime,author)
+ select '25-bot-plan',filename,path,size,'application/pdf','@professor' from public.bench_documents where id=3 and filename='bots25.pdf';
+alter table public.bench_doc_entries add constraint bench_doc_entry_safe_id check(id ~ '^[A-Za-z0-9-]{1,80});
+commit;
+-->
+<style>.bench-doc-editor{min-width:0;max-width:100%}.bench-doc-editor input[type=file]{display:block;width:100%;max-width:100%;margin:10px 0}.bench-doc-editor #bench-doc-save{margin:14px 0}.bench-doc-file{min-width:0}.bench-doc-file>div{min-width:0;max-width:100%}.bench-doc-file a{overflow-wrap:anywhere}.bench-doc-editor textarea{box-sizing:border-box}</style>
+<script>
+
+/* Shared My docs. Local S.docs remains the untouched legacy backup.
+   Backend schema: bench_doc_entries, bench_doc_files, bench_doc_imports;
+   RPC bench_import_docs authenticates the existing Bench member session.
+   Files use the existing bench-docs bucket. EOD handlers are unchanged. */
+let benchDocs=[],benchDocFiles=[],benchDocMap={},benchDocsReady=false,benchDocsLoading=false,benchDocsError='',benchDocDirty=false,benchDocBusy=false,benchDocsEpoch=0;
+const benchLegacyDocs=JSON.parse(JSON.stringify(S.docs||[]));
+const DOC_FILE_MAX=50*1024*1024;
+function docStatus(text){const e=document.getElementById('bench-doc-status');if(e)e.textContent=text;}
+async function docRequest(path,method='GET',body){
+ const r=await fetch(SUPA_URL+'/rest/v1/'+path,{method,headers:{apikey:SUPA_KEY,Authorization:'Bearer '+SUPA_KEY,'x-bench-task-session':taskSession()||'','Content-Type':'application/json',Prefer:'return=representation'},...(body===undefined?{}:{body:JSON.stringify(body)})});
+ if(!r.ok)throw Error('Documents could not sync. Sign in again or retry.');return r.status===204?null:r.json();
+}
+async function loadBenchDocs(force=false){
+ if(benchDocsLoading||benchDocBusy||benchDocDirty||!taskSession())return;
+ benchDocsLoading=true;const epoch=benchDocsEpoch,session=taskSession();benchDocsError='';
+ try{
+  if(!await docRequest('rpc/bench_tasks_member','POST',{}))throw Error('Sign in again to use shared documents.');
+  for(let i=0;i<benchLegacyDocs.length;i+=100){const map=await docRequest('rpc/bench_import_docs','POST',{items:benchLegacyDocs.slice(i,i+100)});Object.assign(benchDocMap,map);}
+  let rows=[],files=[];
+  for(let offset=0;;offset+=500){const batch=await docRequest('bench_doc_entries?select=*&order=created_at.asc,id.asc&limit=500&offset='+offset);rows.push(...batch);if(batch.length<500)break;}
+  for(let offset=0;;offset+=500){const batch=await docRequest('bench_doc_files?select=*&order=created_at.asc,id.asc&limit=500&offset='+offset);files.push(...batch);if(batch.length<500)break;}
+  if(epoch!==benchDocsEpoch||session!==taskSession())return;
+  benchDocs=rows.map(x=>({...x,updated:new Date(x.updated_at).getTime()}));benchDocFiles=files;benchDocsReady=true;
+  if(VIEW.page==='doc'&&benchDocMap[VIEW.id]){VIEW.id=benchDocMap[VIEW.id];history.replaceState(null,'','#doc/'+encodeURIComponent(VIEW.id));}
+ }catch(e){if(epoch===benchDocsEpoch)benchDocsError=e.message;}finally{benchDocsLoading=false;}
+ if(epoch===benchDocsEpoch&&['doc','documents','space'].includes(VIEW.page)&&!benchDocDirty&&!benchDocBusy)render();
+}
+const docsListBase=viewList;
+viewList=function(kind){
+ if(kind!=='doc')return docsListBase(kind);
+ if(!taskSession())return '<p>Sign in to browse team documents.</p>';
+ const old=S.docs;let html;
+ try{S.docs=benchDocs;html=docsListBase('doc');}finally{S.docs=old;}
+ const message=benchDocsError||(!benchDocsReady?'Loading shared documents…':'Shared with all signed-in Bench members. Local originals stay on this device.');
+ return '<p class="sub" role="status">'+esc(message)+'</p><button class="link" type="button" onclick="loadBenchDocs(true)">Refresh documents</button>'+html;
+};
+function benchDocEditor(id){
+ if(!taskSession())return '<p>Sign in to open this document.</p><button class="btn" onclick="benchLogout();go(&quot;chat&quot;)">Member sign in</button>';
+ id=benchDocMap[id]||id;const n=benchDocs.find(x=>x.id===id);
+ if(!n)return '<p role="status">'+esc(benchDocsError||(!benchDocsReady?'Loading shared document…':'This document is unavailable.'))+'</p><button class="btn" onclick="loadBenchDocs(true)">Retry documents</button>';
+ const arg=esc(JSON.stringify(id));
+ const files=benchDocFiles.filter(f=>f.entry_id===id).map(f=>{
+  const url=SUPA_URL+'/storage/v1/object/public/bench-docs/'+f.path.split('/').map(encodeURIComponent).join('/');
+  return '<div class="lrow bench-doc-file"><div><a href="'+esc(url)+(f.mime==='application/pdf'?'':'?download='+encodeURIComponent(f.filename))+'" target="_blank" rel="noopener noreferrer">'+esc(f.filename)+'</a><div class="m">'+Math.ceil(f.size/1024)+' KB</div></div></div>';
+ }).join('');
+ return '<div class="crumb"><button class="link" onclick="go(&quot;documents&quot;)">← documents</button></div><div class="editor bench-doc-editor"><form onsubmit="saveBenchDoc(event,'+arg+')"><label for="etitle" class="pfsub2">Title</label><input class="title" id="etitle" maxlength="300" required value="'+esc(n.title)+'" oninput="benchDocDirty=true"><label for="ebody" class="pfsub2">Body</label><textarea id="ebody" maxlength="200000" placeholder="Start typing…" oninput="benchDocDirty=true">'+esc(n.body)+'</textarea><div style="margin-top:10px"><label for="bench-doc-space">Space </label><select id="bench-doc-space" class="statussel" onchange="benchDocDirty=true"><option value="">No space</option>'+S.spaces.map(sp=>'<option value="'+esc(sp.id)+'"'+(n.space===sp.id?' selected':'')+'>'+esc(sp.name)+'</option>').join('')+'</select></div><button class="btn" id="bench-doc-save" type="submit">Save document</button><h3>Attachments</h3><div class="listcard" id="bench-doc-files">'+(files||'<div class="empty">No attached files yet.</div>')+'</div><label for="bench-doc-upload">Attach files</label><input id="bench-doc-upload" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.md,.csv,.rtf,.odt,.ods,.odp,.png,.jpg,.jpeg,.webp,.gif,.zip" onchange="uploadBenchDoc(this,'+arg+')"><p class="pfsub2">PDFs, office documents, text, images and ZIP files · up to 50 MB per file. Choose more than one file at a time.</p><p id="bench-doc-status" class="bnote-status" role="status" aria-live="polite"></p></form></div>';
+}
+const docsEditorBase=viewEditor;
+viewEditor=function(kind,id){return kind==='doc'?benchDocEditor(id):docsEditorBase(kind,id);};
+function docLock(value){benchDocBusy=value;document.querySelectorAll('.bench-doc-editor input,.bench-doc-editor textarea,.bench-doc-editor select,.bench-doc-editor button').forEach(e=>e.disabled=value);}
+async function saveBenchDoc(event,id){
+ event?.preventDefault();if(benchDocBusy)return false;
+ const n=benchDocs.find(x=>x.id===id);if(!n)return false;
+ const title=document.getElementById('etitle').value.trim(),body=document.getElementById('ebody').value,space=document.getElementById('bench-doc-space').value||null;
+ if(!title){docStatus('Add a title before saving.');return false;}
+ docLock(true);docStatus('Saving…');
+ try{
+  const rows=await docRequest('bench_doc_entries?id=eq.'+encodeURIComponent(id)+'&updated_at=eq.'+encodeURIComponent(n.updated_at),'PATCH',{title,body,space,updated_at:new Date().toISOString()});
+  if(!rows?.length)throw Error('This document changed elsewhere. Copy your edits, then refresh before saving.');
+  Object.assign(n,rows[0],{updated:new Date(rows[0].updated_at).getTime()});benchDocDirty=false;docStatus('Document saved for the team.');return true;
+ }catch(e){docStatus(e.message);return false;}finally{docLock(false);}
+}
+const docsNewBase=newItem;
+newItem=async function(kind,space){
+ if(kind!=='doc')return docsNewBase(kind,space);if(benchDocBusy)return;
+ if(!taskSession()){benchLogout();go('chat');return;}if(!benchDocsReady){await loadBenchDocs();if(!benchDocsReady)return;}if(benchDocDirty&&!await saveBenchDoc(null,VIEW.id))return;
+ benchDocBusy=true;
+ try{const rows=await docRequest('bench_doc_entries','POST',{title:'Untitled',space:space||null});if(!rows?.length)throw Error('Document was not created.');benchDocs.push({...rows[0],updated:new Date(rows[0].updated_at).getTime()});benchDocsReady=true;benchDocBusy=false;go('doc',rows[0].id);document.getElementById('etitle')?.focus();}
+ catch(e){benchDocsError=e.message;alert(e.message);}finally{benchDocBusy=false;}
+};
+const docsDeleteBase=delItem;
+delItem=async function(kind,id){
+ if(kind!=='doc')return docsDeleteBase(kind,id);if(benchDocBusy)return;
+ if(benchDocFiles.some(f=>f.entry_id===id)){alert('This document has attached files. It has been kept intact.');return;}
+ if(!confirm('Delete this shared document for the team? Local originals will remain on their devices.'))return;
+ benchDocBusy=true;
+ try{const rows=await docRequest('bench_doc_entries?id=eq.'+encodeURIComponent(id),'DELETE');if(!rows?.length)throw Error('Only the author can delete this document.');benchDocs=benchDocs.filter(n=>n.id!==id);render();}catch(e){alert(e.message);}finally{benchDocBusy=false;}
+};
+async function uploadBenchDoc(input,id){
+ const files=[...(input.files||[])];if(!files.length||benchDocBusy)return;
+ if(files.some(f=>!f.size||f.size>DOC_FILE_MAX||f.name.length>255||!/\.(pdf|docx?|xlsx?|pptx?|txt|md|csv|rtf|odt|ods|odp|png|jpe?g|webp|gif|zip)$/i.test(f.name))){docStatus('Choose supported files, each between 1 byte and 50 MB.');input.value='';return;}
+ if(benchDocDirty&&!await saveBenchDoc(null,id)){input.value='';return;}
+ const epoch=benchDocsEpoch,session=taskSession();docLock(true);let count=0,failed='';
+ try{
+  if(!await docRequest('rpc/bench_tasks_member','POST',{}))throw Error('Sign in again before uploading.');
+  for(const f of files){
+   if(epoch!==benchDocsEpoch||session!==taskSession())throw Error('Session changed. Reopen Documents.');
+   docStatus('Uploading '+f.name+'…');
+   const path='entries/'+id+'/'+crypto.randomUUID()+'-'+f.name.replace(/[^a-zA-Z0-9._-]+/g,'_');
+   const up=await fetch(SUPA_URL+'/storage/v1/object/bench-docs/'+path,{method:'POST',headers:{apikey:SUPA_KEY,Authorization:'Bearer '+SUPA_KEY,'Content-Type':f.type||'application/octet-stream','x-upsert':'false'},body:f});
+   if(!up.ok)throw Error('Upload failed for '+f.name+'. Completed attachments have been kept. Retry remaining files.');
+   const rows=await docRequest('bench_doc_files','POST',{entry_id:id,filename:f.name,path,size:f.size,mime:f.type||'application/octet-stream'});
+   if(!rows?.length)throw Error('File uploaded but its attachment record was not saved. Reopen Documents before retrying.');
+   benchDocFiles.push(rows[0]);count++;
+  }
+ }catch(e){failed=e.message;}
+ finally{docLock(false);input.value='';if(epoch===benchDocsEpoch&&VIEW.page==='doc'&&VIEW.id===id){render();docStatus(failed||(count+' file'+(count===1?'':'s')+' attached to this document.'));}}
+}
+const docsGoBase=go;
+go=function(page,id){
+ if(benchDocBusy&&VIEW.page==='doc'){docStatus('Please wait for the document operation to finish.');return;}
+ if(benchDocDirty&&VIEW.page==='doc'&&(page!=='doc'||id!==VIEW.id)&&!confirm('Leave without saving your document edits?'))return;
+ benchDocDirty=false;docsGoBase(page,benchDocMap[id]||id);
+};
+const docsRenderBase=render;
+render=function(){docsRenderBase();if(taskSession()&&['documents','doc','space'].includes(VIEW.page)&&!benchDocsReady&&!benchDocsLoading&&!benchDocsError)loadBenchDocs();};
+const docsLogoutBase=benchLogout;
+benchLogout=function(){if(benchDocBusy){docStatus('Please wait for the document operation to finish.');return;}if(benchDocDirty&&!confirm('Sign out without saving your document edits?'))return;benchDocsEpoch++;benchDocs=[];benchDocFiles=[];benchDocMap={};benchDocsReady=false;benchDocDirty=false;benchDocsError='';docsLogoutBase();};
+window.addEventListener('beforeunload',e=>{if(benchDocDirty||benchDocBusy){e.preventDefault();e.returnValue='';}});
+window.addEventListener('focus',()=>{if(taskSession()&&['documents','doc'].includes(VIEW.page))loadBenchDocs(true);});
+setInterval(()=>{if(!document.hidden&&taskSession()&&['documents','doc'].includes(VIEW.page))loadBenchDocs(true);},60000);
+render();
+
+</script>
