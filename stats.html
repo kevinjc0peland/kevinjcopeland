@@ -528,5 +528,65 @@ $("shopBtn").addEventListener("click",lookupShop);
 })();
 </script>
 
-<style>#gate .box{background:#F7F4EC;color:#1B2A4A;font-family:Arial,sans-serif}#gate h1{font-family:Georgia,serif;font-weight:bold}#gate button{background:#4B9CD3;color:#1B2A4A}#gate .foot{text-transform:none}</style><script>document.getElementById('ledgerReload').onclick=ledgerRefresh;ledgerStart();window.addEventListener('focus',()=>{if(ledgerMember)ledgerRefresh();});</script></body>
+<style>#gate .box{background:#F7F4EC;color:#1B2A4A;font-family:Arial,sans-serif}#gate h1{font-family:Georgia,serif;font-weight:bold}#gate button{background:#4B9CD3;color:#1B2A4A}#gate .foot{text-transform:none}</style><script>document.getElementById('ledgerReload').onclick=ledgerRefresh;ledgerStart();window.addEventListener('focus',()=>{if(ledgerMember)ledgerRefresh();});</script>
+<script>
+/* Extra-stop saved places: derived only from the signed-in member's saved jobs. */
+(function(){
+  const keys=['biz','addr','suite','city','state','zip'];
+  let places=[],owner='';
+  const norm=v=>String(v||'').trim().replace(/\s+/g,' ');
+  const key=p=>JSON.stringify(keys.map(k=>norm(p[k]).toLowerCase()));
+  function options(select){
+    const value=select.value;
+    select.replaceChildren(new Option('Choose a saved place…',''),new Option('+ Add a new business / location','new'));
+    places.forEach(p=>select.add(new Option([p.biz,[p.addr,p.suite].filter(Boolean).join(' '),[p.city,p.state,p.zip].filter(Boolean).join(' ')].filter(Boolean).join(' — '),key(p))));
+    select.value=[...select.options].some(o=>o.value===value)?value:'';
+  }
+  function install(i){
+    const input=$('s'+i+'-biz');
+    if(!input||$('s'+i+'-place'))return;
+    const label=input.previousElementSibling;
+    const select=document.createElement('select');
+    select.id='s'+i+'-place'; select.setAttribute('aria-label','Business name — saved places');
+    if(label&&label.tagName==='LABEL')label.htmlFor=select.id;
+    input.before(select);
+    input.setAttribute('aria-label','New business name');
+    input.style.marginTop='8px';
+    const note=document.createElement('div');note.className='note';
+    note.textContent='New businesses and locations are saved with this trip and appear here next time.';
+    input.after(note);
+    options(select);
+    const current=Object.fromEntries(keys.map(k=>[k,$('s'+i+'-'+k).value]));
+    const found=places.find(p=>key(p)===key(current));
+    select.value=found?key(found):(input.value?'new':'');
+    input.hidden=!!found;
+    select.onchange=()=>{
+      const place=places.find(p=>key(p)===select.value);
+      const wasSaved=input.hidden;
+      input.hidden=!!place;
+      if(!place&&select.value==='new'&&wasSaved)keys.forEach(k=>{$('s'+i+'-'+k).value='';});
+      if(place){keys.forEach(k=>{$('s'+i+'-'+k).value=place[k];});}
+      else if(select.value==='new'){input.focus();}
+    };
+  }
+  const originalAll=allEntries;
+  allEntries=async function(){
+    const rows=await originalAll();
+    if(owner!==ledgerMember){places=[];owner=ledgerMember;}
+    const unique=new Map();
+    rows.forEach(e=>[e,...(Array.isArray(e.stops)?e.stops:[])].forEach(p=>{
+      if(!p||!norm(p.biz))return;
+      const place=Object.fromEntries(keys.map(k=>[k,norm(p[k])]));
+      if(!unique.has(key(place)))unique.set(key(place),place);
+    }));
+    places=[...unique.values()].sort((a,b)=>a.biz.localeCompare(b.biz)||a.addr.localeCompare(b.addr));
+    stops.forEach(i=>{install(i);const select=$('s'+i+'-place');if(select)options(select);});
+    return rows;
+  };
+  const originalAdd=addStop;
+  addStop=function(vals){originalAdd(vals);install(stopSeq);};
+  stops.forEach(install);
+})();
+</script>
+</body>
 </html>
