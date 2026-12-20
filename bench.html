@@ -1231,7 +1231,7 @@ render();
 
 <script>
 /* Episodes are typed Notes rows so all member RLS, hashed sessions and private signing remain identical. */
-NAV.splice(2,0,{id:'episodes',label:'Episodes',icon:NAV[1].icon});
+NAV.splice(2,0,{id:'episodes',label:'Episodes',icon:'🎥'});
 let episodes=[],epLoaded=false,epLoading=false,epBusy=false,epDirty=false,epError='',epEpoch=0,epFilter='';
 const EP_SHOWS=['Morning Momentum','Charging Thoughts'],EP_STATES=['To Record','Recorded','Editing','Ready','Published'];
 function epStatus(t){const e=document.getElementById('ep-status');if(e)e.textContent=t;}
