@@ -6,6 +6,13 @@
       "target_path": "posts/EXAMPLE-do-not-publish.html",
       "shelf": "none",
       "card_html": ""
+    },
+    {
+      "file": "_scheduled/charging-thoughts-day-4-the-difference-today-was-not-motivation.html",
+      "publish_date": "2026-12-25",
+      "target_path": "posts/charging-thoughts-day-4-the-difference-today-was-not-motivation.html",
+      "shelf": "ct",
+      "card_html": "<a class=\"book\" href=\"posts/charging-thoughts-day-4-the-difference-today-was-not-motivation.html\" aria-describedby=\"excerpt-ct-04\"><span class=\"series-day\">Day 4 of 30</span><h3>The difference today was not motivation.</h3><span class=\"book-bottom\"><time datetime=\"2026-12-25\">December 25 2026</time><span aria-hidden=\"true\">↗</span></span><span class=\"book-excerpt\" id=\"excerpt-ct-04\">I didn&#x27;t feel like recording today. Today has been a day. This week has been a week. I didn&#x27;t have a sudden burst of energy. I still got it done.</span></a>\n"
     }
   ]
 }
