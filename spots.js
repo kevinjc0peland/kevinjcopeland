@@ -31,3 +31,65 @@ return r;};}
 (function(){var so=$('shopOut');if(!so)return;var mo=new MutationObserver(function(){var b=$('shopUse');if(!b||b.getAttribute('data-fo')==='1')return;var c=b.cloneNode(true);c.setAttribute('data-fo','1');b.parentNode.replaceChild(c,b);c.addEventListener('click',function(){var bEl=so.querySelector('b');var name=bEl?bEl.textContent:'';var fc=$('f-center');if(fc){fc.value=name.trim();buildCenterList();}});});mo.observe(so,{childList:true,subtree:true});})();var _pendRate=null;function patchRate(){['todayTot','monthTot','yearTot','repTot'].forEach(function(id){var el=$(id);if(!el)return;var cards=el.querySelectorAll('.t');if(!cards.length)return;var earn=null,hrsV=null,i,c,l,n,lt;for(i=0;i<cards.length;i++){c=cards[i];l=c.querySelector('.l');n=c.querySelector('.n');if(!l||!n)continue;lt=(l.textContent||'').trim();if(lt.indexOf('earned')===0)earn=parseFloat((n.textContent||'').replace(/[$,]/g,''));if(lt==='on the clock'||lt==='hours'){var hv=(n.textContent||'').replace(/[^0-9.]/g,''),hp=hv.split('.');hrsV=(hp.length>1&&hp[1].length===2)?(parseInt(hp[0],10)+parseInt(hp[1],10)/60):parseFloat(hv);}}
 if(earn==null||!hrsV||isNaN(hrsV)||hrsV<=0||isNaN(earn))return;var val='$'+(earn/hrsV).toFixed(2)+'/hr';var old=el.querySelector('.t-fo-rate');if(old&&(old.querySelector('.n')||{}).textContent===val)return;if(old)old.parentNode.removeChild(old);var d=document.createElement('div');d.className='t t-fo-rate';d.innerHTML='<div class="n">'+val+'</div><div class="l">per hour</div>';el.appendChild(d);});}
 (function(){var mo=new MutationObserver(function(){if(_pendRate)return;_pendRate=setTimeout(function(){_pendRate=null;try{patchRate();}catch(x){}},40);});['todayTot','monthTot','yearTot','repTot'].forEach(function(id){var el=$(id);if(el)mo.observe(el,{childList:true,subtree:true});});})();setTimeout(function(){if(typeof db==='undefined'||!db){openDB().then(function(d){db=d;if(typeof render==='function')render();loadSpots();}).catch(function(){});}},300);buildCenterUI();loadSpots();})();
+/* Mobile place pickers. Sources are read only. */
+(function () {
+  function stored(key) {
+    try { var rows = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(rows) ? rows : []; }
+    catch (_) { return []; }
+  }
+  function install(id, label, getChoices, choose) {
+    var input = document.getElementById(id);
+    if (!input) return;
+    input.removeAttribute('list');
+    var anchor = id === 'f-biz' ? input.parentElement : input;
+    var row = document.createElement('div');
+    row.style.margin = '4px 0 8px';
+    anchor.after(row);
+    var toggle = document.createElement('button');
+    toggle.type = 'button'; toggle.className = 'btn ghost small';
+    toggle.textContent = label + ' ▾';
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.setAttribute('aria-controls', id + '-choices');
+    var panel = document.createElement('div');
+    panel.id = id + '-choices'; panel.hidden = true;
+    panel.style.cssText = 'max-height:220px;overflow:auto;margin-top:4px;background:#F7F4EC;color:#1B2A4A;border:1px solid #2875A5;border-radius:6px;font-family:Arial,sans-serif';
+    row.append(toggle, panel);
+    var ticket = 0;
+    function close() { ++ticket; panel.hidden = true; toggle.setAttribute('aria-expanded', 'false'); }
+    async function open(query) {
+      var turn = ++ticket;
+      panel.hidden = false; toggle.setAttribute('aria-expanded', 'true');
+      panel.textContent = 'Loading saved places…';
+      var jobs = [];
+      try { if (typeof allEntries === 'function') jobs = await allEntries(); } catch (_) {}
+      if (turn !== ticket) return;
+      panel.replaceChildren();
+      var seen = new Set();
+      getChoices(stored('kg_spots'), jobs || []).forEach(function (value) {
+        if (typeof value !== 'string') return;
+        var name = value.trim(), key = name.toLowerCase();
+        if (!key || seen.has(key) || !key.includes(query)) return;
+        seen.add(key);
+        var option = document.createElement('button');
+        option.type = 'button'; option.className = 'btn ghost small';
+        option.style.cssText = 'display:block;width:100%;min-height:44px;text-align:left;white-space:normal;text-transform:none;color:#1B2A4A';
+        option.textContent = name;
+        option.addEventListener('click', function () { input.value = name; choose(input); close(); toggle.focus(); });
+        panel.append(option);
+      });
+      if (!seen.size) panel.textContent = query ? 'No matching saved places' : 'No saved places yet';
+    }
+    toggle.addEventListener('click', function () { if (panel.hidden) open(''); else close(); });
+    input.addEventListener('focus', function () { open(''); });
+    input.addEventListener('click', function () { if (panel.hidden) open(''); });
+    input.addEventListener('input', function () { open(input.value.trim().toLowerCase()); });
+    document.addEventListener('pointerdown', function (event) { if (!row.contains(event.target) && event.target !== input) close(); });
+    document.addEventListener('keydown', function (event) { if (event.key === 'Escape' && !panel.hidden) { close(); if (panel.contains(document.activeElement)) toggle.focus(); } });
+  }
+  install('f-biz', 'Choose a business', function (spots, jobs) {
+    return spots.concat(jobs, jobs.flatMap(function (job) { return job.stops || []; })).map(function (place) { return place.biz; });
+  }, function (input) { input.dispatchEvent(new Event('change', { bubbles: true })); });
+  install('f-center', 'Choose a shopping center', function (spots, jobs) {
+    return stored('kg_centers').concat(spots.concat(jobs).map(function (place) { return place.center; }));
+  }, function () {});
+})();
